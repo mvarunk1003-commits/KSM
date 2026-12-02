@@ -161,7 +161,6 @@ function Payment() {
                       gap: '8px',
                     }}
                   >
-                    <span style={{ fontSize: '2rem' }}>📷</span>
                     <span>QR Code<br />Not Available</span>
                   </div>
                 </div>
@@ -252,41 +251,22 @@ function Payment() {
                   <div>
                     <div
                       style={{
-                        background: '#ffffff',
-                        border: '2px solid #D4AF37',
-                        borderRadius: 'var(--radius-sm)',
+                        background: 'var(--bg-card)',
+                        border: '1px solid var(--accent)',
+                        borderRadius: 'var(--radius-md)',
                         padding: '24px 22px',
-                        boxShadow: '0 4px 18px rgba(0,0,0,0.08)',
+                        boxShadow: 'var(--shadow)',
                         marginBottom: '16px'
                       }}
                     >
                       {/* Header Badge */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-                        <div
-                          style={{
-                            background: '#FEF3C7',
-                            color: '#B45309',
-                            width: '46px',
-                            height: '46px',
-                            borderRadius: '50%',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: '1.5rem',
-                            border: '1px solid #F59E0B',
-                            flexShrink: 0
-                          }}
-                        >
-                          ⏳
-                        </div>
-                        <div>
-                          <h3 style={{ margin: 0, fontSize: '1.15rem', color: '#8B1E0F', fontWeight: 800 }}>
-                            Offering Submitted for Verification
-                          </h3>
-                          <p style={{ margin: '2px 0 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                            ಕಾಣಿಕೆ ವಿವರಗಳನ್ನು ಸ್ವೀಕರಿಸಲಾಗಿದೆ &bull; ಆಡಳಿತ ಮಂಡಳಿಯ ಅನುಮೋದನೆ ಬಾಕಿ ಇದೆ
-                          </p>
-                        </div>
+                      <div style={{ marginBottom: '16px', paddingBottom: '12px', borderBottom: '1px solid var(--border-light)' }}>
+                        <h3 style={{ margin: 0, fontSize: '1.15rem', color: 'var(--primary)', fontWeight: 700 }}>
+                          Offering Submitted for Verification
+                        </h3>
+                        <p style={{ margin: '4px 0 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                          ಕಾಣಿಕೆ ವಿವರಗಳನ್ನು ಸ್ವೀಕರಿಸಲಾಗಿದೆ &bull; ಆಡಳಿತ ಮಂಡಳಿಯ ಅನುಮೋದನೆ ಬಾಕಿ ಇದೆ
+                        </p>
                       </div>
 
                       {/* Summary Table */}
@@ -304,14 +284,14 @@ function Payment() {
                         <div><strong>Acknowledgement Ref:</strong> <span style={{ fontFamily: 'monospace', color: 'var(--primary)', fontWeight: 700 }}>{acknowledgmentData.ackNumber}</span></div>
                         <div><strong>Devotee / Contributor:</strong> {acknowledgmentData.donorName}</div>
                         <div><strong>Offering Amount:</strong> <strong style={{ color: '#16A34A', fontSize: '1.1rem' }}>₹{acknowledgmentData.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong></div>
-                        <div><strong>Transaction ID / UTR:</strong> <code style={{ fontWeight: 700, color: '#8B1E0F', fontSize: '0.95rem' }}>{acknowledgmentData.transactionId}</code></div>
+                        <div><strong>Transaction ID / UTR:</strong> <code style={{ fontWeight: 700, color: 'var(--primary)', fontSize: '0.95rem' }}>{acknowledgmentData.transactionId}</code></div>
                         <div><strong>Seva Purpose:</strong> {acknowledgmentData.purpose}</div>
                         <div><strong>Payment Mode:</strong> {acknowledgmentData.paymentMethod}</div>
                         <div><strong>Submission Date:</strong> {acknowledgmentData.date}</div>
                         <div>
                           <strong>Verification Status:</strong>{' '}
-                          <span style={{ color: '#D97706', fontWeight: 700, background: '#FEF3C7', padding: '2px 8px', borderRadius: '4px', fontSize: '0.8rem' }}>
-                            🟡 Pending Admin Approval
+                          <span style={{ color: '#92400E', fontWeight: 700, background: '#FEF3C7', padding: '2px 8px', borderRadius: '4px', fontSize: '0.8rem' }}>
+                            Pending Admin Approval
                           </span>
                         </div>
                       </div>
@@ -329,7 +309,7 @@ function Payment() {
                           lineHeight: '1.6'
                         }}
                       >
-                        <strong>🔔 Admin Notification Dispatched:</strong> An instant notification with your transaction details has been transmitted to the Temple Administration via <strong>Admin Email</strong> and the <strong>Admin Mobile App</strong> for prompt verification.
+                        <strong>Admin Notification Dispatched:</strong> An instant notification with your transaction details has been transmitted to the Temple Administration via <strong>Admin Email</strong> and the <strong>Admin Mobile App</strong> for prompt verification.
                       </div>
 
                       {/* Strict Policy on Receipts */}
@@ -345,7 +325,7 @@ function Payment() {
                           marginBottom: '20px'
                         }}
                       >
-                        <strong>🔒 ರಸೀದಿ ಬಿಡುಗಡೆ ಕುರಿತು / Official Receipt Policy:</strong><br />
+                        <strong>ರಸೀದಿ ಬಿಡುಗಡೆ ಕುರಿತು / Official Receipt Policy:</strong><br />
                         As per Mutt regulations, <strong>no official receipt is generated immediately</strong>. The official letterhead receipt will only be generated once the transaction is verified and approved through:
                         <ul style={{ margin: '6px 0 0 0', paddingLeft: '20px' }}>
                           <li>The Administrator's direct response to the Admin Email alert</li>

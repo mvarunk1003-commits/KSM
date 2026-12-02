@@ -209,15 +209,15 @@ function Home() {
 
             <div className="darshan-timings-grid">
               <div className="darshan-timing-col">
-                <span className="darshan-label">🌅 {t('morningDarshan')}:</span>
+                <span className="darshan-label">{t('morningDarshan')}</span>
                 <span className="darshan-val">{t('morningDarshanTime')}</span>
               </div>
               <div className="darshan-timing-col">
-                <span className="darshan-label">🪔 {t('mahamangalarathi')}:</span>
+                <span className="darshan-label">{t('mahamangalarathi')}</span>
                 <span className="darshan-val">{t('mahamangalarathiTime')}</span>
               </div>
               <div className="darshan-timing-col">
-                <span className="darshan-label">🌙 {t('eveningDarshan')}:</span>
+                <span className="darshan-label">{t('eveningDarshan')}</span>
                 <span className="darshan-val">{t('eveningDarshanTime')}</span>
               </div>
             </div>
@@ -307,7 +307,7 @@ function Home() {
             </p>
 
             {/* Chronological Milestone Timeline */}
-            <h3 style={{ fontFamily: 'var(--font-heading)', color: 'var(--primary)', marginBottom: 'var(--spacing-sm)', fontSize: '1.15rem' }}>
+            <h3 className="heritage-sub-heading">
               {t('milestonesHeading')}
             </h3>
             <div className="heritage-timeline">
@@ -355,7 +355,7 @@ function Home() {
             </div>
 
             {/* Activities at the Srimath */}
-            <h3 style={{ fontFamily: 'var(--font-heading)', color: 'var(--primary)', marginTop: 'var(--spacing-xl)', marginBottom: 'var(--spacing-xs)', fontSize: '1.15rem' }}>
+            <h3 className="heritage-sub-heading" style={{ marginTop: 'var(--spacing-xl)', marginBottom: 'var(--spacing-xs)' }}>
               {t('programsHeading')}
             </h3>
             <p className="programs-intro-text">
@@ -365,7 +365,6 @@ function Home() {
               <div className="sacred-program-card">
                 <div className="program-header">
                   <div className="program-icon-title">
-                    <span className="program-emoji" aria-hidden="true">📖</span>
                     <h4 className="program-name">{t('discoursesTitle')}</h4>
                   </div>
                   <span className="program-schedule-badge">{t('discoursesSchedule')}</span>
@@ -378,7 +377,6 @@ function Home() {
               <div className="sacred-program-card">
                 <div className="program-header">
                   <div className="program-icon-title">
-                    <span className="program-emoji" aria-hidden="true">📿</span>
                     <h4 className="program-name">{t('stotraTitle')}</h4>
                   </div>
                   <span className="program-schedule-badge">{t('stotraSchedule')}</span>
@@ -391,7 +389,6 @@ function Home() {
               <div className="sacred-program-card">
                 <div className="program-header">
                   <div className="program-icon-title">
-                    <span className="program-emoji" aria-hidden="true">✍️</span>
                     <h4 className="program-name">{t('sanskritTitle')}</h4>
                   </div>
                   <span className="program-schedule-badge">{t('sanskritSchedule')}</span>

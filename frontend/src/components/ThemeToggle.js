@@ -11,15 +11,8 @@ const ThemeToggle = () => {
       onClick={toggleTheme}
       aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
     >
-      <div className="theme-toggle-icon">
-        {isDarkMode ? (
-          <span className="sun-icon">☀️</span>
-        ) : (
-          <span className="moon-icon">🌙</span>
-        )}
-      </div>
       <span className="theme-toggle-text">
-        {isDarkMode ? 'Light' : 'Dark'}
+        {isDarkMode ? 'Light Mode' : 'Dark Mode'}
       </span>
     </button>
   );

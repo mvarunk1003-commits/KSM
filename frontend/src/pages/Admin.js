@@ -3,6 +3,7 @@ import MediaModal from '../components/MediaModal';
 import ReceiptModal from '../components/ReceiptModal';
 import ThemeToggle from '../components/ThemeToggle';
 import API_BASE from '../config/api';
+import { compressImageFile, compressImageFiles } from '../utils/imageUtils';
 
 export default function Admin() {
   // Navigation & UI states
@@ -324,17 +325,21 @@ export default function Admin() {
     setLoading(true);
     try {
       const data = new FormData();
-      Object.keys(formData).forEach(key => {
+      for (const key of Object.keys(formData)) {
         if (formData[key] !== null && formData[key] !== undefined) {
           if (key === 'images' && formData[key].length > 0) {
-            formData[key].forEach(file => data.append('images', file));
+            const compressedImages = await compressImageFiles(formData[key]);
+            compressedImages.forEach(file => data.append('images', file));
           } else if (key === 'heroBackground' || key === 'omLogo') {
-            if (formData[key]) data.append(key, formData[key]);
+            if (formData[key]) {
+              const compressedSingle = await compressImageFile(formData[key]);
+              data.append(key, compressedSingle);
+            }
           } else if (key !== 'images') {
             data.append(key, formData[key]);
           }
         }
-      });
+      }
 
       const method = editingItem ? 'PUT' : 'POST';
       const url = editingItem ? `${API_BASE}/${endpoint}/${editingItem.id}` : `${API_BASE}/${endpoint}`;
@@ -496,15 +501,18 @@ export default function Admin() {
     setLoading(true);
     try {
       const data = new FormData();
-      Object.keys(settingsForm).forEach(key => {
+      for (const key of Object.keys(settingsForm)) {
         if (settingsForm[key] !== null && settingsForm[key] !== undefined) {
           if (key === 'heroBackground' || key === 'omLogo') {
-            if (settingsForm[key]) data.append(key, settingsForm[key]);
+            if (settingsForm[key]) {
+              const compressedFile = await compressImageFile(settingsForm[key]);
+              data.append(key, compressedFile);
+            }
           } else {
             data.append(key, settingsForm[key]);
           }
         }
-      });
+      }
 
       const response = await fetch(`${API_BASE}/settings/background`, { method: 'PUT', body: data });
       const result = await response.json();
@@ -1171,7 +1179,7 @@ export default function Admin() {
           <button type="button" className="btn btn-primary" onClick={() => openModal('expense')}>Add Expense</button>
           <button type="button" className="btn btn-primary" onClick={() => openModal('donation')}>Add Donation</button>
           <button type="button" className="btn btn-secondary" onClick={() => handleOpenExcelModal('donation')} title="Import bulk transactions from Excel">
-            📊 Upload Excel
+            Upload Excel
           </button>
           <button type="button" className="btn btn-secondary" onClick={generateMonthlyAudit}>Monthly Audit</button>
         </div>
@@ -1356,7 +1364,7 @@ export default function Admin() {
                     handleGenerateReceipt({ ...item, status: 'received' });
                   }}
                 >
-                  ✓ Approve &amp; Generate Receipt
+                  Approve &amp; Generate Receipt
                 </button>
               );
             }
@@ -2032,7 +2040,6 @@ export default function Admin() {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ fontSize: '1.3rem' }}>🔔</span>
                 <div>
                   <strong>
                     {donations.filter(d => (d.status || '').toLowerCase() === 'pending').length} Devotee Offering(s) Pending Verification
@@ -2220,7 +2227,7 @@ export default function Admin() {
                           onClick={() => handleUpdateStatus('donations', item, 'received')}
                           title="Verify payment and approve receipt generation"
                         >
-                          ✓ Approve &amp; Enable
+                          Approve &amp; Enable
                         </button>
                       </div>
                     );
@@ -2591,8 +2598,8 @@ export default function Admin() {
             >
               &times;
             </button>
-            <h2 id="excel-upload-title" style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '0 0 8px 0' }}>
-              📊 Excel Bulk Upload
+            <h2 id="excel-upload-title" style={{ margin: '0 0 8px 0' }}>
+              Excel Bulk Upload
             </h2>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '16px' }}>
               Import bulk financial transactions from Excel spreadsheet (.xlsx, .xls)
@@ -2609,7 +2616,7 @@ export default function Admin() {
                     onClick={() => setExcelUploadType('donation')}
                     style={{ fontSize: '0.85rem', padding: '8px 12px' }}
                   >
-                    🙏 Devotee Donations
+                    Devotee Donations
                   </button>
                   <button
                     type="button"
@@ -2617,7 +2624,7 @@ export default function Admin() {
                     onClick={() => setExcelUploadType('income')}
                     style={{ fontSize: '0.85rem', padding: '8px 12px' }}
                   >
-                    💰 Direct Income
+                    Direct Income
                   </button>
                   <button
                     type="button"
@@ -2625,7 +2632,7 @@ export default function Admin() {
                     onClick={() => setExcelUploadType('expense')}
                     style={{ fontSize: '0.85rem', padding: '8px 12px' }}
                   >
-                    📤 Expenses
+                    Expenses
                   </button>
                 </div>
               </div>

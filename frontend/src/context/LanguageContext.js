@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 
 const LanguageContext = createContext();
 
@@ -90,7 +90,7 @@ export const LanguageProvider = ({ children }) => {
       heritageIntro: 'ಕೋಲಾರ ಶೃಂಗೇರಿ ಶ್ರೀ ಶಂಕರ ಮಠವು 1928 ರಲ್ಲಿ ಶ್ರೀ ಆದಿ ಶಂಕರಾಚಾರ್ಯರ ಪೂಜ್ಯ ಪರಂಪರೆಯ ದಿವ್ಯ ಆಶೀರ್ವಾದದೊಂದಿಗೆ ಸ್ಥಾಪಿತವಾಯಿತು.',
 
       // Milestones
-      milestonesHeading: '📜 ಪವಿತ್ರ ಇತಿಹಾಸ ಮತ್ತು ಪ್ರಮುಖ ಮೈಲಿಗಲ್ಲುಗಳು',
+      milestonesHeading: 'ಪವಿತ್ರ ಇತಿಹಾಸ ಮತ್ತು ಪ್ರಮುಖ ಮೈಲಿಗಲ್ಲುಗಳು',
       m1928Title: 'ಮಠದ ಸ್ಥಾಪನೆ',
       m1928Desc: 'ಶ್ರೀ ಆದಿ ಶಂಕರಾಚಾರ್ಯರ ಪೂಜ್ಯ ಪರಂಪರೆಯ ದಿವ್ಯ ಆಶೀರ್ವಾದದೊಂದಿಗೆ 1928 ರಲ್ಲಿ ಸ್ಥಾಪಿತವಾಯಿತು.',
       m1930Title: 'ಶ್ರೀ ಶಂಕರಾಚಾರ್ಯ ಪ್ರತಿಷ್ಠಾಪನೆ',
@@ -103,7 +103,7 @@ export const LanguageProvider = ({ children }) => {
       mPresentDesc: 'ಪ್ರಸ್ತುತ ಶ್ರೀ ರಾಮಕೃಷ್ಣ ಜೆ. ಎನ್. ಅವರು ಕೋಲಾರ ಶ್ರೀಮಠದ ಧರ್ಮಾಧಿಕಾರಿಗಳಾಗಿ (ಶಾಖಾ ಮುಖ್ಯಸ್ಥರು) ಸೇವೆ ಸಲ್ಲಿಸುತ್ತಿದ್ದಾರೆ.',
 
       // Weekly Programs
-      programsHeading: '🪔 ಶ್ರೀಮಠದ ಚಟುವಟಿಕೆಗಳು',
+      programsHeading: 'ಶ್ರೀಮಠದ ಚಟುವಟಿಕೆಗಳು',
       programsIntro: 'ಶ್ರೀಮಠವು ಸನಾತನ ಧರ್ಮದ ಸಂರಕ್ಷಣೆ ಮತ್ತು ಪ್ರಚಾರಕ್ಕೆ ಸಮರ್ಪಿತವಾದ ಧಾರ್ಮಿಕ ಹಾಗೂ ಸಾಂಸ್ಕೃತಿಕ ಚಟುವಟಿಕೆಗಳ ಚೈತನ್ಯಶೀಲ ಕೇಂದ್ರವಾಗಿದೆ.',
       discoursesTitle: 'ಆಧ್ಯಾತ್ಮಿಕ ಪ್ರವಚನಗಳು',
       discoursesSchedule: 'ನಿಯಮಿತ ಪ್ರವಚನ',
@@ -116,7 +116,7 @@ export const LanguageProvider = ({ children }) => {
       sanskritDesc: 'ಎಲ್ಲಾ ವಯೋಮಾನದವರಲ್ಲಿ ಸಂಸ್ಕೃತದ ಅಧ್ಯಯನ ಮತ್ತು ದೈನಂದಿನ ಬಳಕೆಯನ್ನು ಪ್ರೋತ್ಸಾಹಿಸಲಾಗುತ್ತದೆ.',
 
       // Vision
-      visionTitle: '🌟 ದೃಷ್ಟಿಕೋನ',
+      visionTitle: 'ದೃಷ್ಟಿಕೋನ',
       visionLead: 'ಕೋಲಾರ ಶ್ರೀಮಠವು ಈ ಕೆಳಗಿನವುಗಳ ದೀಪಸ್ತಂಭವಾಗಿ ಮುಂದುವರಿದಿದೆ:',
       visionDesc: 'ಇದು ಅದ್ವೈತ ವೇದಾಂತದ ಶಾಶ್ವತ ಉಪದೇಶಗಳನ್ನು ಎತ್ತಿಹಿಡಿಯುತ್ತಾ ಭಕ್ತಿ, ಅರಿವು ಮತ್ತು ಸಮುದಾಯದ ಪಾಲ್ಗೊಳ್ಳುವಿಕೆಯನ್ನು ಬೆಳೆಸುತ್ತದೆ.',
       vLearning: 'ಆಧ್ಯಾತ್ಮಿಕ ಕಲಿಕೆ',
@@ -134,7 +134,7 @@ export const LanguageProvider = ({ children }) => {
       p4Desc: 'ಸಾಂಪ್ರದಾಯಿಕ ವೇದಾಧ್ಯಯನ, ಸ್ತೋತ್ರ ಪಠಣ ಮತ್ತು ಸಾಂಸ್ಕೃತಿಕ ಪ್ರವಚನಗಳ ಪ್ರೋತ್ಸಾಹ.',
 
       // Seva Banner
-      sevaBannerTitle: '🛕 ಆನ್‌ಲೈನ್ ಸೇವಾ ಸಮರ್ಪಣೆ & ಕಾಣಿಕೆ',
+      sevaBannerTitle: 'ಆನ್‌ಲೈನ್ ಸೇವಾ ಸಮರ್ಪಣೆ & ಕಾಣಿಕೆ',
       sevaBannerDesc: 'ದೈನಂದಿನ ಪೂಜೆಗಳು, ವಿಶೇಷ ಅರ್ಚನೆ, ಅಭಿಷೇಕ ಮತ್ತು ಅನ್ನದಾನ ಸೇವೆಗಳಲ್ಲಿ ವಿಶ್ವದ ಯಾವುದೇ ಮೂಲೆಯಿಂದ ಭಾಗವಹಿಸಿ. ತಕ್ಷಣವೇ ಅಧಿಕೃತ ದ್ವಿಭಾಷಾ ಡಿಜಿಟಲ್ ರಶೀದಿಯನ್ನು ಪಡೆಯಿರಿ.',
       bookSevaBtn: 'ಇ-ಸೇವೆ ಸಲ್ಲಿಸಿ →',
       contactOfficeBtn: 'ಮಠದ ಕಚೇರಿ ಸಂಪರ್ಕ',
@@ -222,7 +222,7 @@ export const LanguageProvider = ({ children }) => {
       heritageIntro: 'Kolar Sringeri Sri Shankara Math was established in 1928 with the divine blessings of the revered lineage (parampara) of Adi Shankaracharya.',
 
       // Milestones
-      milestonesHeading: '📜 Sacred Historical Milestones & Lineage',
+      milestonesHeading: 'Sacred Historical Milestones & Lineage',
       m1928Title: 'Establishment of the Math',
       m1928Desc: 'Kolar Sringeri Sri Shankara Math was established in 1928 with the divine blessings of the revered lineage (parampara) of Adi Shankaracharya.',
       m1930Title: 'Shankaracharya Pratishthapana',
@@ -235,7 +235,7 @@ export const LanguageProvider = ({ children }) => {
       mPresentDesc: 'At present, Sri Ramakrishna J. N. serves as the Dharmadhikari (Branch Head) of the Kolar Srimath.',
 
       // Weekly Programs
-      programsHeading: '🪔 Activities at the Srimath',
+      programsHeading: 'Activities at the Srimath',
       programsIntro: 'The Srimath is a vibrant center for Dharmika and cultural activities, dedicated to preserving and propagating Sanatana Dharma.',
       discoursesTitle: 'Spiritual Discourses',
       discoursesSchedule: 'Regular Talks',
@@ -248,7 +248,7 @@ export const LanguageProvider = ({ children }) => {
       sanskritDesc: 'Promoting the study and everyday usage of Sanskrit among all age groups.',
 
       // Vision
-      visionTitle: '🌟 Vision',
+      visionTitle: 'Vision',
       visionLead: 'Kolar Srimath continues to stand as a beacon of:',
       visionDesc: 'It fosters devotion, awareness, and community engagement while upholding the timeless teachings of Advaita Vedanta.',
       vLearning: 'Spiritual learning',
@@ -266,7 +266,7 @@ export const LanguageProvider = ({ children }) => {
       p4Desc: 'Fostering traditional Vedic learning, Sanskrit recitation, and cultural discourses.',
 
       // Seva Banner
-      sevaBannerTitle: '🛕 Online Seva Booking & Devotee Kaanike',
+      sevaBannerTitle: 'Online Seva Booking & Devotee Kaanike',
       sevaBannerDesc: 'Participate in daily sanctum rituals, special archana, panchamrutha abhisheka, and sacred Annadanam from anywhere in the world. Receive instant official bilingual digital receipts.',
       bookSevaBtn: 'Book Online Seva →',
       contactOfficeBtn: 'Contact Mutt Office',
@@ -354,7 +354,7 @@ export const LanguageProvider = ({ children }) => {
       heritageIntro: 'कोलार शृङ्गेरी श्री शङ्कर मठः १९२८ तमे वर्षे श्री आदिशङ्कराचार्याणां पूज्यपरम्परायाः दिव्याशीर्वादेन संस्थापितः।',
 
       // Milestones
-      milestonesHeading: '📜 पवित्राः ऐतिहासिकाः सोपानाः',
+      milestonesHeading: 'पवित्राः ऐतिहासिकाः सोपानाः',
       m1928Title: 'मठस्य संस्थापनम्',
       m1928Desc: '१९२८ तमे वर्षे श्री आदिशङ्कराचार्याणां पूज्यपरम्परायाः दिव्याशीर्वादेन स्थापितः।',
       m1930Title: 'श्रीशङ्कराचार्य प्रतिष्ठापनम्',
@@ -367,7 +367,7 @@ export const LanguageProvider = ({ children }) => {
       mPresentDesc: 'साम्प्रतं श्री रामकृष्ण जे. एन्. महोदयाः कोलारश्रीमठस्य धर्माधिकारिरूपेण सेवां कुर्वन्ति।',
 
       // Weekly Programs
-      programsHeading: '🪔 श्रीमठे कार्यक्रमाः',
+      programsHeading: 'श्रीमठे कार्यक्रमाः',
       programsIntro: 'श्रीमठः सनातनधर्मस्य संरक्षणाय प्रचाराय च समर्पितं धार्मिक-सांस्कृतिककार्यक्रमाणां जीवन्तं केन्द्रं वर्तते।',
       discoursesTitle: 'आध्यात्मिकप्रवचनानि',
       discoursesSchedule: 'नियतप्रवचनम्',
@@ -380,7 +380,7 @@ export const LanguageProvider = ({ children }) => {
       sanskritDesc: 'सर्वेषु वयोगणेषु संस्कृतस्य अध्ययनं दैनन्दिनव्यवहारं च प्रोत्साहयति।',
 
       // Vision
-      visionTitle: '🌟 दृष्टिकोणः',
+      visionTitle: 'दृष्टिकोणः',
       visionLead: 'कोलारश्रीमठः एतेषां दीपस्तम्भवत् प्रकाशते:',
       visionDesc: 'अद्वैतवेदान्तस्य शाश्वतोपदेशान् धारयन् भक्तिं, जागरूकतां, समाजसहभागितां च संवर्धयति।',
       vLearning: 'आध्यात्मिकशिक्षणम्',
@@ -398,7 +398,7 @@ export const LanguageProvider = ({ children }) => {
       p4Desc: 'पारम्परिकवेदशिक्षणं स्तोत्रपठनं तथा सांस्कृतिकप्रवचनानि।',
 
       // Seva Banner
-      sevaBannerTitle: '🛕 ई-सेवापञ्जीकरणं तथा भक्तसमर्पणम्',
+      sevaBannerTitle: 'ई-सेवापञ्जीकरणं तथा भक्तसमर्पणम्',
       sevaBannerDesc: 'नित्यपूजासु अन्नदाने च कुत्रापि स्थित्वा भागं गृह्णन्तु। तत्क्षणमेव आधिकारिकं डिजिटल-पावतीपत्रं प्राप्नुवन्तु।',
       bookSevaBtn: 'ई-सेवा समर्प्यताम् →',
       contactOfficeBtn: 'मठकार्यालयसम्पर्कः',
@@ -486,7 +486,7 @@ export const LanguageProvider = ({ children }) => {
       heritageIntro: 'కోలార శృంగేరి శ్రీ శంకర మఠం 1928 లో శ్రీ ఆది శంకరాచార్యుల పూజ్య పరంపర దివ్య ఆశీస్సులతో స్థాపించబడింది.',
 
       // Milestones
-      milestonesHeading: '📜 పవిత్ర చరిత్ర మరియు ముఖ్య మైలురాళ్ళు',
+      milestonesHeading: 'పవిత్ర చరిత్ర మరియు ముఖ్య మైలురాళ్ళు',
       m1928Title: 'మఠం స్థాపన',
       m1928Desc: 'శ్రీ ఆది శంకరాచార్యుల పూజ్య పరంపర దివ్య ఆశీస్సులతో 1928 లో స్థాపించబడింది.',
       m1930Title: 'శ్రీ శంకరాచార్య ప్రతిష్ఠాపన',
@@ -499,7 +499,7 @@ export const LanguageProvider = ({ children }) => {
       mPresentDesc: 'ప్రస్తుతం శ్రీ రామకృష్ణ జె. ఎన్. గారు కోలార శ్రీమఠం ధర్మాధికారిగా (శాఖాధిపతిగా) సేవలందిస్తున్నారు.',
 
       // Weekly Programs
-      programsHeading: '🪔 శ్రీమఠంలో కార్యక్రమాలు',
+      programsHeading: 'శ్రీమఠంలో కార్యక్రమాలు',
       programsIntro: 'శ్రీమఠం సనాతన ధర్మాన్ని పరిరక్షించడానికి మరియు ప్రచారం చేయడానికి అంకితమైన ధార్మిక, సాంస్కృతిక కార్యక్రమాల చైతన్యవంతమైన కేంద్రం.',
       discoursesTitle: 'ఆధ్యాత్మిక ప్రవచనాలు',
       discoursesSchedule: 'క్రమం తప్పని ప్రవచనాలు',
@@ -512,7 +512,7 @@ export const LanguageProvider = ({ children }) => {
       sanskritDesc: 'అన్ని వయసుల వారిలో సంస్కృత అధ్యయనం మరియు రోజువారీ వినియోగాన్ని ప్రోత్సహిస్తుంది.',
 
       // Vision
-      visionTitle: '🌟 లక్ష్యం',
+      visionTitle: 'లక్ష్యం',
       visionLead: 'కోలార శ్రీమఠం వీటికి వెలుగుదివ్వెగా నిలుస్తోంది:',
       visionDesc: 'అద్వైత వేదాంత శాశ్వత బోధనలను నిలబెడుతూ భక్తి, అవగాహన మరియు సమాజ భాగస్వామ్యాన్ని పెంపొందిస్తుంది.',
       vLearning: 'ఆధ్యాత్మిక విద్య',
@@ -530,7 +530,7 @@ export const LanguageProvider = ({ children }) => {
       p4Desc: 'సాంప్రదాయ వేద విద్య, సంస్కృత శ్లోక పఠనం మరియు ఆధ్యాత్మిక ప్రవచనాలు.',
 
       // Seva Banner
-      sevaBannerTitle: '🛕 ఆన్‌లైన్ సేవా నమోదు & భక్తుల కానుక',
+      sevaBannerTitle: 'ఆన్‌లైన్ సేవా నమోదు & భక్తుల కానుక',
       sevaBannerDesc: 'నిత్య పూజలు, ప్రత్యేక అర్చనలు, అభిషేకాలు మరియు అన్నదాన సేవల్లో ఎక్కడి నుంచైనా పాల్గొనండి. తక్షణ అధికారిక డిజిటల్ రసీదును పొందండి.',
       bookSevaBtn: 'ఆన్‌లైన్ సేవ చేయండి →',
       contactOfficeBtn: 'మఠం కార్యాలయం',

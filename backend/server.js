@@ -12,6 +12,7 @@ const fileUpload = require('express-fileupload');
 const path = require('path');
 const fs = require('fs');
 const XLSX = require('xlsx');
+const sharp = require('sharp');
 require('dotenv').config();
 
 const db = require('./config/db');
@@ -33,7 +34,7 @@ app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 app.use(fileUpload({
   createParentPath: true,
-  limits: { fileSize: 25 * 1024 * 1024 }, // 25MB limit
+  limits: { fileSize: 100 * 1024 * 1024 }, // 100MB incoming cap before server-side image compression
   useTempFiles: false
 }));
 
@@ -51,25 +52,58 @@ try {
 }
 app.use('/assets', express.static(assetsDir));
 
+const COMPRESSIBLE_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
+
+// Helper: Save uploaded file and automatically compress raster images with sharp
+async function saveAndCompressUploadedFile(file, prefix = '') {
+  const ext = path.extname(file.name || '').toLowerCase();
+  const baseName = `${prefix}${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+
+  if (COMPRESSIBLE_IMAGE_EXTS.has(ext) && Buffer.isBuffer(file.data) && file.data.length > 0) {
+    const filename = `${baseName}${ext}`;
+    const targetPath = path.join(assetsDir, filename);
+    try {
+      let pipeline = sharp(file.data, { failOn: 'none' })
+        .rotate()
+        .resize({ width: 1920, height: 1920, fit: 'inside', withoutEnlargement: true });
+
+      if (ext === '.png') {
+        pipeline = pipeline.png({ compressionLevel: 9, palette: true, quality: 85 });
+      } else if (ext === '.webp') {
+        pipeline = pipeline.webp({ quality: 82 });
+      } else {
+        pipeline = pipeline.jpeg({ quality: 82, mozjpeg: true });
+      }
+
+      const compressedBuffer = await pipeline.toBuffer();
+      const outputBuffer = compressedBuffer.length < file.data.length ? compressedBuffer : file.data;
+      await fs.promises.writeFile(targetPath, outputBuffer);
+      return `/assets/${filename}`;
+    } catch (err) {
+      console.warn(`Image compression fallback for ${file.name}:`, err.message);
+    }
+  }
+
+  const filename = `${baseName}${ext}`;
+  const targetPath = path.join(assetsDir, filename);
+  await file.mv(targetPath);
+  return `/assets/${filename}`;
+}
+
 // Helper: Handle file uploads to assets directory
-function handleUploadedFiles(req) {
+async function handleUploadedFiles(req) {
   const uploadedFilenames = [];
   if (req.files) {
-    const files = Array.isArray(req.files.images) 
-      ? req.files.images 
+    const files = Array.isArray(req.files.images)
+      ? req.files.images
       : Object.values(req.files);
 
-    files.forEach(file => {
+    for (const file of files) {
       if (file && file.name) {
-        const ext = path.extname(file.name);
-        const filename = `${Date.now()}_${Math.floor(Math.random() * 1000)}${ext}`;
-        const targetPath = path.join(assetsDir, filename);
-        file.mv(targetPath, (err) => {
-          if (err) console.error('Error saving uploaded file:', err);
-        });
-        uploadedFilenames.push(`/assets/${filename}`);
+        const savedPath = await saveAndCompressUploadedFile(file);
+        uploadedFilenames.push(savedPath);
       }
-    });
+    }
   }
   return uploadedFilenames;
 }
@@ -242,7 +276,7 @@ app.get('/api/activities', async (req, res) => {
 
 app.post('/api/activities', async (req, res) => {
   try {
-    const uploadedImages = handleUploadedFiles(req);
+    const uploadedImages = await handleUploadedFiles(req);
     const activityData = {
       ...req.body,
       images: uploadedImages.length > 0 ? uploadedImages : (req.body.images || [])
@@ -256,7 +290,7 @@ app.post('/api/activities', async (req, res) => {
 
 app.put('/api/activities/:id', async (req, res) => {
   try {
-    const uploadedImages = handleUploadedFiles(req);
+    const uploadedImages = await handleUploadedFiles(req);
     const updateData = { ...req.body };
     if (uploadedImages.length > 0) {
       updateData.images = uploadedImages;
@@ -292,7 +326,7 @@ app.get('/api/announcements', async (req, res) => {
 
 app.post('/api/announcements', async (req, res) => {
   try {
-    const uploadedImages = handleUploadedFiles(req);
+    const uploadedImages = await handleUploadedFiles(req);
     const announcementData = {
       ...req.body,
       images: uploadedImages.length > 0 ? uploadedImages : (req.body.images || [])
@@ -306,7 +340,7 @@ app.post('/api/announcements', async (req, res) => {
 
 app.put('/api/announcements/:id', async (req, res) => {
   try {
-    const uploadedImages = handleUploadedFiles(req);
+    const uploadedImages = await handleUploadedFiles(req);
     const updateData = { ...req.body };
     if (uploadedImages.length > 0) {
       updateData.images = uploadedImages;
@@ -342,7 +376,7 @@ app.get('/api/banner-images', async (req, res) => {
 
 app.post('/api/banner-images', async (req, res) => {
   try {
-    const uploadedImages = handleUploadedFiles(req);
+    const uploadedImages = await handleUploadedFiles(req);
     const bannerData = {
       ...req.body,
       images: uploadedImages.length > 0 ? uploadedImages : (req.body.images || [])
@@ -356,7 +390,7 @@ app.post('/api/banner-images', async (req, res) => {
 
 app.put('/api/banner-images/:id', async (req, res) => {
   try {
-    const uploadedImages = handleUploadedFiles(req);
+    const uploadedImages = await handleUploadedFiles(req);
     const updateData = { ...req.body };
     if (uploadedImages.length > 0) {
       updateData.images = uploadedImages;
@@ -873,18 +907,10 @@ app.put('/api/settings/background', async (req, res) => {
 
     if (req.files) {
       if (req.files.heroBackground) {
-        const file = req.files.heroBackground;
-        const filename = `hero_${Date.now()}${path.extname(file.name)}`;
-        const targetPath = path.join(assetsDir, filename);
-        await file.mv(targetPath);
-        updateData.heroBackground = `/assets/${filename}`;
+        updateData.heroBackground = await saveAndCompressUploadedFile(req.files.heroBackground, 'hero_');
       }
       if (req.files.omLogo) {
-        const file = req.files.omLogo;
-        const filename = `logo_${Date.now()}${path.extname(file.name)}`;
-        const targetPath = path.join(assetsDir, filename);
-        await file.mv(targetPath);
-        updateData.omLogo = `/assets/${filename}`;
+        updateData.omLogo = await saveAndCompressUploadedFile(req.files.omLogo, 'logo_');
       }
     }
 

@@ -225,9 +225,11 @@ function Activities() {
       {/* Activity Details Modal */}
       {selectedActivity && (
         <EventDetailModal
+          key={selectedActivity.id || selectedActivity.title}
           item={{ ...selectedActivity, type: 'activity' }}
           onClose={() => setSelectedActivity(null)}
           onSelectMedia={setActiveMedia}
+          isMediaOpen={Boolean(activeMedia)}
           onParticipate={() => {
             setSelectedActivity(null);
             navigate('/donation');

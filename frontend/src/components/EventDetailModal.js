@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { getImageUrl, isPdfFile, openMediaInNewTab } from '../utils/imageUtils';
 import {
   CalendarIcon,
@@ -15,17 +15,31 @@ import {
  * Refined, accessible, internally scrollable detail modal for Spiritual Activities,
  * Important Notices, and Official Announcements.
  */
-function EventDetailModal({ item, onClose, onSelectMedia, onParticipate, formatDate, t }) {
+function EventDetailModal({ item, onClose, onSelectMedia, onParticipate, formatDate, t, isMediaOpen = false }) {
+  const bodyRef = useRef(null);
+
   useEffect(() => {
     if (!item) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !isMediaOpen) {
         onClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [item, onClose]);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [item, onClose, isMediaOpen]);
+
+  useEffect(() => {
+    if (bodyRef.current) {
+      bodyRef.current.scrollTop = 0;
+    }
+  }, [item?.id, item?.title]);
 
   if (!item) return null;
 
@@ -98,7 +112,7 @@ function EventDetailModal({ item, onClose, onSelectMedia, onParticipate, formatD
         </header>
 
         {/* Scrollable Body */}
-        <div className="event-detail-body">
+        <div className="event-detail-body" ref={bodyRef}>
           <h2 id="event-detail-modal-title" className="event-detail-title">
             {item.title}
           </h2>

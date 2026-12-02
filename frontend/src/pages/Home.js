@@ -5,6 +5,7 @@ import Footer from '../components/Footer';
 import BannerCarousel from '../components/BannerCarousel';
 import MediaModal from '../components/MediaModal';
 import EventDetailModal from '../components/EventDetailModal';
+import PanchangamBar from '../components/PanchangamBar';
 import {
   BellIcon,
   CalendarIcon,
@@ -166,44 +167,39 @@ function Home() {
     <div className="page-wrapper">
       <Header />
 
-      <main id="main-content" className="container" role="main">
+      <main id="main-content" className="container home-compact-main" role="main">
 
-        {/* Sacred Darshan & Live Timings Bar */}
-        <section aria-label="Darshan & Pooja Timings" className="darshan-ticker-card">
-          <div className="darshan-ticker-inner">
-            <div className={`darshan-status-pill ${darshanStatus.isOpen ? 'open' : 'closed'}`}>
-              <span
-                className="pulse-indicator"
-                style={{ background: darshanStatus.isOpen ? '#2E7D32' : '#C85A17' }}
-              ></span>
-              <span>
-                {darshanStatus.text}
-                <small style={{ display: 'block', fontSize: '0.725rem', opacity: 0.85, fontWeight: 500 }}>
-                  {darshanStatus.subText}
-                </small>
-              </span>
-            </div>
-
-            <div className="darshan-timings-grid">
-              <div className="darshan-timing-col">
-                <span className="darshan-label">{t('morningDarshan')}</span>
-                <span className="darshan-val">{t('morningDarshanTime')}</span>
-              </div>
-              <div className="darshan-timing-col">
-                <span className="darshan-label">{t('mahamangalarathi')}</span>
-                <span className="darshan-val">{t('mahamangalarathiTime')}</span>
-              </div>
-              <div className="darshan-timing-col">
-                <span className="darshan-label">{t('eveningDarshan')}</span>
-                <span className="darshan-val">{t('eveningDarshanTime')}</span>
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* Today's Panchangam (Prominently below Math banner, calculated for Kolar, Karnataka) */}
+        <PanchangamBar />
 
         {/* High Resolution Carousel Highlights Section */}
         <section aria-label="Highlights Banner" className="section-carousel-wrapper">
           <BannerCarousel images={bannerImages} />
+        </section>
+
+        {/* Devotee E-Seva & Booking Callout (Positioned near top for easy access) */}
+        <section aria-label="Devotee E-Seva Portal" className="seva-callout-banner seva-callout-compact">
+          <div className="seva-callout-info">
+            <h3>{t('sevaBannerTitle')}</h3>
+            <p>{t('sevaBannerDesc')}</p>
+          </div>
+          <div className="seva-callout-cta">
+            <button
+              type="button"
+              className="btn btn-gold btn-lg"
+              onClick={() => navigate('/donation')}
+            >
+              {t('bookSevaBtn')}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-lg"
+              style={{ color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.1)' }}
+              onClick={() => navigate('/contact')}
+            >
+              {t('contactOfficeBtn')}
+            </button>
+          </div>
         </section>
 
         {/* Quick Sacred Action Links */}
@@ -664,28 +660,36 @@ function Home() {
           </div>
         </section>
 
-        {/* Devotee E-Seva & Donation Callout Banner */}
-        <section aria-label="Devotee E-Seva Portal" className="seva-callout-banner">
-          <div className="seva-callout-info">
-            <h3>{t('sevaBannerTitle')}</h3>
-            <p>{t('sevaBannerDesc')}</p>
-          </div>
-          <div className="seva-callout-cta">
-            <button
-              type="button"
-              className="btn btn-gold btn-lg"
-              onClick={() => navigate('/donation')}
-            >
-              {t('bookSevaBtn')}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary btn-lg"
-              style={{ color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.1)' }}
-              onClick={() => navigate('/contact')}
-            >
-              {t('contactOfficeBtn')}
-            </button>
+        {/* Sacred Darshan & Live Timings Bar (Positioned cleanly near bottom) */}
+        <section aria-label="Darshan & Pooja Timings" className="darshan-ticker-card">
+          <div className="darshan-ticker-inner">
+            <div className={`darshan-status-pill ${darshanStatus.isOpen ? 'open' : 'closed'}`}>
+              <span
+                className="pulse-indicator"
+                style={{ background: darshanStatus.isOpen ? '#2E7D32' : '#C85A17' }}
+              ></span>
+              <span>
+                {darshanStatus.text}
+                <small style={{ display: 'block', fontSize: '0.725rem', opacity: 0.85, fontWeight: 500 }}>
+                  {darshanStatus.subText}
+                </small>
+              </span>
+            </div>
+
+            <div className="darshan-timings-grid">
+              <div className="darshan-timing-col">
+                <span className="darshan-label">{t('morningDarshan')}</span>
+                <span className="darshan-val">{t('morningDarshanTime')}</span>
+              </div>
+              <div className="darshan-timing-col">
+                <span className="darshan-label">{t('mahamangalarathi')}</span>
+                <span className="darshan-val">{t('mahamangalarathiTime')}</span>
+              </div>
+              <div className="darshan-timing-col">
+                <span className="darshan-label">{t('eveningDarshan')}</span>
+                <span className="darshan-val">{t('eveningDarshanTime')}</span>
+              </div>
+            </div>
           </div>
         </section>
       </main>
@@ -693,9 +697,11 @@ function Home() {
       {/* Refined Event / Notice Detail Modal */}
       {selectedItem && (
         <EventDetailModal
+          key={`${selectedItem.type}-${selectedItem.id}`}
           item={selectedItem}
           onClose={closeModal}
           onSelectMedia={setActiveMedia}
+          isMediaOpen={Boolean(activeMedia)}
           onParticipate={() => {
             closeModal();
             navigate('/donation');

@@ -1,44 +1,63 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
+import { TEMPLE_INFO } from '../config/templeConfig';
 import Navbar from './Navbar';
 import ThemeToggle from './ThemeToggle';
 
+const LANGUAGES = [
+  { code: 'kn', name: 'ಕನ್ನಡ', label: 'ಕನ್ನಡ (Kannada)' },
+  { code: 'en', name: 'EN', label: 'English' },
+  { code: 'sa', name: 'संस्कृतम्', label: 'संस्कृतम् (Sanskrit)' },
+  { code: 'te', name: 'తెలుగు', label: 'తెలుగు (Telugu)' },
+];
+
 export default function Header() {
-  const { t } = useLanguage();
+  const { currentLanguage, changeLanguage, t } = useLanguage();
 
   return (
-    <header role="banner" className="site-header">
+    <header role="banner" className="site-header site-header-sticky">
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
 
-      {/* Top Utility Bar */}
-      <div className="header-top-bar">
-        <div className="container header-top-content">
-          <span className="header-top-welcome">
-            {t('topBarWelcome')}
-          </span>
-          <div className="header-top-controls">
+      {/* Compact Sticky Main Math Banner (Replaces top maroon strip + tall static banner) */}
+      <div className="banner-wrapper">
+        <div className="banner-container banner-compact" aria-label="Math Header Masthead">
+          <Link to="/" className="banner-brand-link" aria-label={t('heroTitle')}>
+            <img
+              src={TEMPLE_INFO.sealImage}
+              alt="Kolar Sringeri Sri Shankara Math Emblem"
+              className="banner-seal-img"
+            />
+            <div className="banner-brand-text">
+              <span className="banner-brand-title">{t('heroTitle')}</span>
+              <span className="banner-brand-subtitle">{t('topBarWelcome')}</span>
+            </div>
+          </Link>
+
+          <div className="banner-controls">
+            <div className="language-switcher" role="group" aria-label="Select language">
+              {LANGUAGES.map((lang) => (
+                <button
+                  key={lang.code}
+                  type="button"
+                  className={`lang-btn ${currentLanguage === lang.code ? 'active' : ''}`}
+                  onClick={() => changeLanguage(lang.code)}
+                  title={lang.label}
+                  aria-label={`Switch to ${lang.label}`}
+                  aria-pressed={currentLanguage === lang.code}
+                >
+                  {lang.name}
+                </button>
+              ))}
+            </div>
             <ThemeToggle />
           </div>
         </div>
       </div>
 
-      {/* Official Temple Masthead Banner */}
-      <div className="banner-wrapper">
-        <div className="banner-container" aria-label="Temple Header Masthead">
-          <h1 className="sr-only">
-            {t('heroSubtitle')} - Kolar Sringeri SriShankara Mutt | ಕೋಲಾರ ಶೃಂಗೇರಿ ಶ್ರೀಶಂಕರ ಮಠ
-          </h1>
-          <img
-            src="/assets/banner.png"
-            alt="ಕೋಲಾರ ಶೃಂಗೇರಿ ಶ್ರೀಶಂಕರ ಮಠ - ದಕ್ಷಿಣಾಮ್ನಾಯ ಶೃಂಗೇರಿ ಶ್ರೀಶಾರದಾ ಪೀಠಮ್, ಶೃಂಗೇರಿ ಶಾಖಾ ಮಠ"
-            className="banner-img"
-          />
-        </div>
-      </div>
-
-      {/* Main Navigation */}
+      {/* Slim Sticky Navigation */}
       <Navbar />
     </header>
   );

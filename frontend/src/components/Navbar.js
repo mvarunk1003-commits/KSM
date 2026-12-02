@@ -3,19 +3,8 @@ import { NavLink } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 
 function Navbar() {
-  const { currentLanguage, changeLanguage, t } = useLanguage();
+  const { t } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  const languages = [
-    { code: 'kn', name: 'ಕನ್ನಡ', label: 'ಕನ್ನಡ' },
-    { code: 'en', name: 'English', label: 'English' },
-    { code: 'sa', name: 'संस्कृतम्', label: 'संस्कृतम्' },
-    { code: 'te', name: 'తెలుగు', label: 'తెలుగు' }
-  ];
-
-  const handleLanguageChange = (langCode) => {
-    changeLanguage(langCode);
-  };
 
   const toggleMobileMenu = () => {
     setMobileMenuOpen(!mobileMenuOpen);
@@ -99,25 +88,6 @@ function Navbar() {
             </NavLink>
           </li>
         </ul>
-
-        {/* Multilingual Selector */}
-        <div className="navbar-actions">
-          <div className="language-switcher" role="group" aria-label="Select language">
-            {languages.map((lang) => (
-              <button
-                key={lang.code}
-                className={`lang-btn ${currentLanguage === lang.code ? 'active' : ''}`}
-                onClick={() => handleLanguageChange(lang.code)}
-                title={lang.label}
-                aria-label={`Switch to ${lang.label}`}
-                aria-pressed={currentLanguage === lang.code}
-                type="button"
-              >
-                {lang.name}
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
     </nav>
   );

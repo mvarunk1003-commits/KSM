@@ -74,12 +74,12 @@
   --status-info-text: #0C528A;
   --status-info-border: #9ED1F2;
 
-  /* High-Resolution Typography */
-  --font-primary: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-secondary: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-heading: 'Cinzel', 'Noto Serif Kannada', 'Noto Serif', Georgia, serif;
-  --font-regal: 'Cinzel', 'Noto Serif Kannada', 'Noto Serif', Georgia, serif;
-  --font-kannada: 'Noto Serif Kannada', 'Mukta', 'Noto Serif', sans-serif;
+  /* Unified Multilingual Typography (Noto Serif for English, Kannada, Sanskrit & Telugu) */
+  --font-primary: 'Noto Serif', 'Noto Serif Kannada', 'Noto Serif Devanagari', 'Noto Serif Telugu', Georgia, serif;
+  --font-secondary: 'Noto Serif', 'Noto Serif Kannada', 'Noto Serif Devanagari', 'Noto Serif Telugu', Georgia, serif;
+  --font-heading: 'Noto Serif', 'Noto Serif Kannada', 'Noto Serif Devanagari', 'Noto Serif Telugu', Georgia, serif;
+  --font-regal: 'Noto Serif', 'Noto Serif Kannada', 'Noto Serif Devanagari', 'Noto Serif Telugu', Georgia, serif;
+  --font-kannada: 'Noto Serif', 'Noto Serif Kannada', 'Noto Serif Devanagari', 'Noto Serif Telugu', Georgia, serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Font Sizes */
@@ -311,9 +311,9 @@ button, input, select, textarea {
 }
 
 .section {
-  margin: var(--spacing-xl) 0;
+  margin: var(--spacing-md) 0;
   background: var(--bg-card);
-  padding: var(--spacing-xl);
+  padding: var(--spacing-lg);
   border-radius: var(--radius-lg);
   box-shadow: 0 4px 20px rgba(35, 20, 11, 0.04);
   border: 1px solid rgba(197, 155, 39, 0.22);
@@ -840,13 +840,19 @@ tr.selected-row td {
 }
 
 /* --------------------------------------------------------------------------
-   8. Header & Public Navigation (Regal Traditional + Modern Frosted Glass)
+   8. Header & Public Navigation (Compact Sticky Masthead + Unified Controls)
    -------------------------------------------------------------------------- */
 .site-header {
   background: var(--bg-card);
   position: relative;
   z-index: 1000;
   box-shadow: 0 4px 20px rgba(42, 24, 13, 0.08);
+}
+
+.site-header.site-header-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
 }
 
 /* Royal Top Utility Bar */
@@ -958,51 +964,122 @@ tr.selected-row td {
   align-items: center;
 }
 
-/* High-Resolution Official Temple Masthead Banner Frame */
+/* Compact Sticky Official Temple Masthead Banner */
 .banner-wrapper {
   background: #FFFDF9;
-  border-top: 1px solid rgba(197, 155, 39, 0.25);
-  border-bottom: 2px solid rgba(197, 155, 39, 0.55);
-  box-shadow: 0 2px 16px rgba(35, 20, 11, 0.04);
+  border-bottom: 1px solid rgba(197, 155, 39, 0.42);
   width: 100%;
+  transition: background-color var(--transition), border-color var(--transition);
 }
 
-.banner-container {
+[data-theme="dark"] .banner-wrapper {
+  background: #1B120C;
+  border-bottom-color: rgba(230, 198, 103, 0.28);
+}
+
+.banner-container.banner-compact {
   width: 100%;
   max-width: var(--container-max);
   margin: 0 auto;
-  padding: 12px var(--container-padding);
+  padding: 8px var(--container-padding);
   display: flex;
   align-items: center;
-  justify-content: center;
-  background: #FFFDF9;
+  justify-content: space-between;
+  gap: var(--spacing-md);
 }
 
-.banner-img {
-  width: 100%;
-  height: auto;
-  max-height: 250px;
+.banner-brand-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.banner-brand-link:hover {
+  text-decoration: none;
+}
+
+.banner-seal-img {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
   object-fit: contain;
-  display: block;
-  margin: 0 auto;
-  image-rendering: -webkit-optimize-contrast;
+  flex-shrink: 0;
+  border: 1px solid rgba(197, 155, 39, 0.5);
+  background: #FFFFFF;
 }
 
-/* Modern Frosted-Glass Navigation Bar */
+.banner-brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.banner-brand-title {
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.banner-brand-subtitle {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.banner-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.theme-toggle-btn:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+  color: var(--primary);
+}
+
+/* Slim Navigation Bar inside Sticky Header */
 .navbar {
-  background: rgba(255, 253, 249, 0.94);
+  background: rgba(255, 253, 249, 0.96);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
   border-bottom: 1px solid rgba(197, 155, 39, 0.24);
-  box-shadow: 0 4px 18px rgba(35, 20, 11, 0.04);
-  position: sticky;
-  top: 0;
+  box-shadow: 0 4px 14px rgba(35, 20, 11, 0.04);
+  position: static;
   z-index: 999;
   transition: background-color var(--transition);
 }
 
 [data-theme="dark"] .navbar {
-  background: rgba(22, 14, 9, 0.95);
+  background: rgba(22, 14, 9, 0.97);
   border-bottom-color: rgba(230, 198, 103, 0.2);
 }
 
@@ -1013,7 +1090,33 @@ tr.selected-row td {
   align-items: center;
   justify-content: space-between;
   padding: 0 var(--container-padding);
-  min-height: 58px;
+  min-height: 44px;
+}
+
+@media (max-width: 768px) {
+  .banner-container.banner-compact {
+    padding: 6px var(--spacing-md);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .banner-seal-img {
+    width: 36px;
+    height: 36px;
+  }
+
+  .banner-brand-title {
+    font-size: 0.96rem;
+  }
+
+  .banner-brand-subtitle {
+    display: none;
+  }
+
+  .banner-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 
 .mobile-nav-toggle {
@@ -1783,6 +1886,7 @@ tr.selected-row td {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -3672,6 +3776,7 @@ tr.selected-row td {
   color: var(--text-secondary);
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -3712,7 +3817,7 @@ tr.selected-row td {
 /* Dedicated Right-Hand Important Notices Side Panel */
 .notices-side-panel {
   position: sticky;
-  top: 90px;
+  top: 120px;
   background: #FFFDF8;
   border: 1px solid rgba(197, 155, 39, 0.38);
   border-top: 4px solid #681313;
@@ -3815,6 +3920,7 @@ tr.selected-row td {
   color: var(--text-secondary);
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -3895,8 +4001,16 @@ tr.selected-row td {
   flex-direction: column;
   padding: 0;
   overflow: hidden;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   border-top: 4px solid #681313;
+  box-shadow: var(--shadow-dark);
+}
+
+[data-theme="dark"] .event-detail-modal {
+  border-top-color: #E6C667;
 }
 
 .event-detail-header {
@@ -4426,7 +4540,7 @@ tr.selected-row td {
 
 .seva-form-panel {
   position: sticky;
-  top: 90px;
+  top: 120px;
 }
 
 .bank-info-strip {
@@ -4531,5 +4645,105 @@ tr.selected-row td {
     flex: 1 1 100%;
   }
 }
+
+/* ============================================================================
+   TODAY'S PANCHANGAM BAR & COMPACT HOMEPAGE RHYTHM
+   ============================================================================ */
+.home-compact-main {
+  padding-top: var(--spacing-sm);
+  padding-bottom: var(--spacing-md);
+}
+
+.panchangam-strip {
+  margin: var(--spacing-sm) 0 var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: var(--bg-card);
+  border: 1px solid rgba(197, 155, 39, 0.36);
+  border-top: 3px solid #681313;
+  border-radius: var(--radius-md);
+  box-shadow: 0 2px 12px rgba(35, 20, 11, 0.04);
+}
+
+[data-theme="dark"] .panchangam-strip {
+  border-top-color: #E6C667;
+}
+
+.panchangam-header-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: var(--spacing-sm);
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(197, 155, 39, 0.28);
+}
+
+.panchangam-heading {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.panchangam-location {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.panchangam-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 8px var(--spacing-md);
+  margin: 0;
+}
+
+.panchangam-cell {
+  padding: 6px 8px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-secondary);
+  border-left: 2px solid rgba(197, 155, 39, 0.45);
+}
+
+.panchangam-cell.is-inauspicious {
+  border-left-color: #9E1B1B;
+}
+
+.panchangam-cell dt {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.panchangam-cell dd {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.seva-callout-compact {
+  margin: var(--spacing-md) 0 !important;
+  padding: var(--spacing-lg) var(--spacing-xl) !important;
+}
+
+.home-workspace-grid {
+  gap: var(--spacing-lg);
+  margin-top: var(--spacing-md);
+}
+
+.traditional-divider {
+  margin: var(--spacing-md) 0;
+}
+
+.quick-actions-bar {
+  margin: var(--spacing-md) 0;
+}
+
 
 

@@ -251,9 +251,11 @@ function Announcements() {
       {/* Announcement Details Modal */}
       {selectedAnnouncement && (
         <EventDetailModal
+          key={selectedAnnouncement.id || selectedAnnouncement.title}
           item={{ ...selectedAnnouncement, type: 'announcement' }}
           onClose={() => setSelectedAnnouncement(null)}
           onSelectMedia={setActiveMedia}
+          isMediaOpen={Boolean(activeMedia)}
           formatDate={formatDate}
           t={t}
         />

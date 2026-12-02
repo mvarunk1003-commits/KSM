@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 
 const LanguageContext = createContext();
 
@@ -25,6 +25,12 @@ export const LanguageProvider = ({ children }) => {
     }
     return 'kn';
   });
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = currentLanguage;
+    }
+  }, [currentLanguage]);
 
   const changeLanguage = (langCode) => {
     if (['en', 'kn', 'sa', 'te'].includes(langCode)) {
@@ -204,10 +210,10 @@ export const LanguageProvider = ({ children }) => {
       donationNav: 'Donation / Seva',
 
       // Hero / Masthead
-      heroTitle: 'Kolar Sringeri SriShankara Mutt',
-      heroSubtitle: 'Kolar Sringeri SriShankara Mutt',
+      heroTitle: 'Kolar Sringeri Sri Shankara Math',
+      heroSubtitle: 'Branch of Dakshinamnaya Sri Sharada Peetham, Sringeri',
       heroDescription: 'A sacred institution dedicated to preserving and propagating the Advaita Vedanta teachings of Adi Shankaracharya and the rich spiritual heritage of Dakshinamnaya Sri Sharada Peetham, Sringeri.',
-      topBarWelcome: 'Kolar Sringeri SriShankara Mutt | Branch of Dakshinamnaya Sri Sharada Peetham, Sringeri',
+      topBarWelcome: 'Branch of Dakshinamnaya Sri Sharada Peetham, Sringeri',
 
       // Darshan Timings & Status
       darshanOpen: 'Sanctum Open for Darshan',

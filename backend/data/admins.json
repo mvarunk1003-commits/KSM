@@ -2,10 +2,22 @@
   {
     "id": 1,
     "username": "admin",
-    "password": "AdminPassword123!",
+    "password": "KolarMath@123",
     "name": "System Administrator",
-    "email": "admin@example.com",
+    "email": "admin@KolarMath.com",
     "role": "Super Admin",
+    "status": "active",
+    "createdAt": "2024-01-01T00:00:00.000Z",
+    "lastPasswordChange": null,
+    "lastUpdated": null
+  }
+  {
+    "id": 2,
+    "username": "JS",
+    "password": "Js@1943*/",
+    "name": "Joint Secretary",
+    "email": "JS@KolarMath.com",
+    "role": "JS",
     "status": "active",
     "createdAt": "2024-01-01T00:00:00.000Z",
     "lastPasswordChange": null,

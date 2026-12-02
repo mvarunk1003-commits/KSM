@@ -315,9 +315,23 @@ app.delete('/api/activities/:id', async (req, res) => {
 // =============================================================================
 // ANNOUNCEMENTS ROUTES
 // =============================================================================
+function parseOptionalBoolean(val, fallback) {
+  if (val === undefined || val === null || val === '') return fallback;
+  if (typeof val === 'boolean') return val;
+  if (typeof val === 'string') {
+    const normalized = val.trim().toLowerCase();
+    if (normalized === 'true' || normalized === '1') return true;
+    if (normalized === 'false' || normalized === '0') return false;
+  }
+  return Boolean(val);
+}
+
 app.get('/api/announcements', async (req, res) => {
   try {
     const announcements = await dbService.getAnnouncements();
+    if (req.query.published === 'true') {
+      return res.json(announcements.filter(a => a.isPublished !== false));
+    }
     res.json(announcements);
   } catch (e) {
     res.status(500).json({ error: 'Failed to fetch announcements' });
@@ -329,6 +343,9 @@ app.post('/api/announcements', async (req, res) => {
     const uploadedImages = await handleUploadedFiles(req);
     const announcementData = {
       ...req.body,
+      priority: req.body.priority || 'General',
+      isPinned: parseOptionalBoolean(req.body.isPinned, false),
+      isPublished: parseOptionalBoolean(req.body.isPublished, true),
       images: uploadedImages.length > 0 ? uploadedImages : (req.body.images || [])
     };
     const created = await dbService.createAnnouncement(announcementData);
@@ -342,6 +359,12 @@ app.put('/api/announcements/:id', async (req, res) => {
   try {
     const uploadedImages = await handleUploadedFiles(req);
     const updateData = { ...req.body };
+    if (req.body.isPinned !== undefined) {
+      updateData.isPinned = parseOptionalBoolean(req.body.isPinned, false);
+    }
+    if (req.body.isPublished !== undefined) {
+      updateData.isPublished = parseOptionalBoolean(req.body.isPublished, true);
+    }
     if (uploadedImages.length > 0) {
       updateData.images = uploadedImages;
     }

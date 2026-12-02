@@ -211,6 +211,15 @@ async function ensureSchema() {
       ALTER TABLE donations ADD COLUMN IF NOT EXISTS approved_at TIMESTAMP WITH TIME ZONE;
       CREATE INDEX IF NOT EXISTS idx_donations_cash_receipt ON donations(cash_receipt_number);
       CREATE INDEX IF NOT EXISTS idx_donations_transaction_id ON donations(transaction_id);
+
+      ALTER TABLE activities ADD COLUMN IF NOT EXISTS timings VARCHAR(255);
+      ALTER TABLE activities ADD COLUMN IF NOT EXISTS venue VARCHAR(255);
+
+      ALTER TABLE announcements ADD COLUMN IF NOT EXISTS priority VARCHAR(20) DEFAULT 'General';
+      ALTER TABLE announcements ADD COLUMN IF NOT EXISTS is_pinned BOOLEAN DEFAULT FALSE;
+      ALTER TABLE announcements ADD COLUMN IF NOT EXISTS is_published BOOLEAN DEFAULT TRUE;
+      ALTER TABLE announcements ADD COLUMN IF NOT EXISTS timings VARCHAR(255);
+      ALTER TABLE announcements ADD COLUMN IF NOT EXISTS venue VARCHAR(255);
     `);
     console.log('✅ PostgreSQL Schema migrations for UPI and Cash payments verified.');
   } catch (err) {

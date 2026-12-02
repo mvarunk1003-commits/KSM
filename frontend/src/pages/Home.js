@@ -4,9 +4,21 @@ import Header from '../components/Header';
 import Footer from '../components/Footer';
 import BannerCarousel from '../components/BannerCarousel';
 import MediaModal from '../components/MediaModal';
-import { getImageUrl, isPdfFile, openMediaInNewTab } from '../utils/imageUtils';
+import EventDetailModal from '../components/EventDetailModal';
+import {
+  BellIcon,
+  CalendarIcon,
+  ClockIcon,
+  MapPinIcon,
+  PinIcon,
+  DocumentIcon,
+  ArrowRightIcon
+} from '../components/Icons';
+import { getImageUrl, isPdfFile } from '../utils/imageUtils';
 import API_BASE from '../config/api';
 import { useLanguage } from '../context/LanguageContext';
+
+const PRIORITY_RANK = { Urgent: 0, Important: 1, General: 2 };
 
 function Home() {
   const navigate = useNavigate();
@@ -17,8 +29,8 @@ function Home() {
   const [bannerImages, setBannerImages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [feedFilter, setFeedFilter] = useState('all'); // 'all' | 'activity' | 'announcement'
   const [selectedItem, setSelectedItem] = useState(null);
-  const [showModal, setShowModal] = useState(false);
   const [activeMedia, setActiveMedia] = useState(null);
 
   // Live Temple Darshan Status Calculator (Dynamic & Localized)
@@ -64,7 +76,7 @@ function Home() {
 
       const [activitiesRes, announcementsRes, bannerRes] = await Promise.all([
         fetch(`${API_BASE}/activities`),
-        fetch(`${API_BASE}/announcements`),
+        fetch(`${API_BASE}/announcements?published=true`),
         fetch(`${API_BASE}/banner-images`)
       ]);
 
@@ -76,8 +88,11 @@ function Home() {
         return banner.images ? [...acc, ...banner.images] : acc;
       }, []);
 
+      const publishedAnnouncements = (Array.isArray(announcementsData) ? announcementsData : [])
+        .filter((a) => a.isPublished !== false);
+
       setActivities(Array.isArray(activitiesData) ? activitiesData : []);
-      setAnnouncements(Array.isArray(announcementsData) ? announcementsData : []);
+      setAnnouncements(publishedAnnouncements);
       setBannerImages(allImages);
     } catch (err) {
       console.error('Error fetching data:', err);
@@ -89,29 +104,16 @@ function Home() {
 
   const handleItemClick = (item, type) => {
     setSelectedItem({ ...item, type });
-    setShowModal(true);
   };
 
   const closeModal = useCallback(() => {
-    setShowModal(false);
     setSelectedItem(null);
   }, []);
-
-  // Keyboard navigation for modal
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && showModal) {
-        closeModal();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showModal, closeModal]);
 
   const formatDate = (dateString) => {
     if (!dateString) return '';
     try {
-      const locale = currentLanguage === 'kn' ? 'kn-IN' : currentLanguage === 'te' ? 'te-IN' : 'en-IN';
+      const locale = currentLanguage === 'kn' ? 'kn-IN' : currentLanguage === 'te' ? 'te-IN' : currentLanguage === 'sa' ? 'hi-IN' : 'en-IN';
       return new Date(dateString).toLocaleDateString(locale, {
         year: 'numeric',
         month: 'long',
@@ -126,64 +128,39 @@ function Home() {
     fetchData();
   }, [fetchData]);
 
-  // Card renderer for Activities and Announcements
-  const renderCard = (item, type) => (
-    <article
-      key={item.id}
-      className="card card-sacred"
-      onClick={() => handleItemClick(item, type)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          handleItemClick(item, type);
-        }
-      }}
-      tabIndex="0"
-      role="button"
-      aria-label={`View details of ${item.title}`}
-    >
-      {item.images && item.images.length > 0 && (
-        <div className="card-images-top" aria-hidden="true">
-          {item.images.slice(0, 3).map((img, idx) => (
-            <img
-              key={idx}
-              src={getImageUrl(img)}
-              alt={`${type} media ${idx + 1}`}
-              className="card-image-main"
-              loading="lazy"
-              onError={(e) => {
-                e.target.style.display = 'none';
-              }}
-            />
-          ))}
-          {item.images.length > 3 && (
-            <div className="image-overlay-main">
-              <span>+{item.images.length - 3}</span>
-            </div>
-          )}
-        </div>
-      )}
-      <header className="card-header">
-        <div className="card-meta-tag">
-          {type === 'activity' ? t('activities') : t('announcements')}
-        </div>
-        <h3 className="card-title">{item.title}</h3>
-        {item.date && (
-          <time dateTime={item.date} className="date card-date-badge">
-            {formatDate(item.date)}
-          </time>
-        )}
-      </header>
-      <div className="card-content">
-        <p>{item.description}</p>
-      </div>
-      <footer className="card-footer">
-        <span className="card-readmore-link">
-          {t('readDetails')}
-        </span>
-      </footer>
-    </article>
-  );
+  // Sorted Important Notices for dedicated right-hand side panel
+  const importantNotices = useMemo(() => {
+    return [...announcements].sort((a, b) => {
+      if (Boolean(a.isPinned) !== Boolean(b.isPinned)) return a.isPinned ? -1 : 1;
+      const pA = PRIORITY_RANK[a.priority] ?? 2;
+      const pB = PRIORITY_RANK[b.priority] ?? 2;
+      if (pA !== pB) return pA - pB;
+      return new Date(b.fromDate || b.date || 0) - new Date(a.fromDate || a.date || 0);
+    });
+  }, [announcements]);
+
+  // Unified Activities & Announcements feed filtered by selected category tab
+  const unifiedFeed = useMemo(() => {
+    const actItems = activities.map((act) => ({ ...act, type: 'activity' }));
+    const annItems = announcements.map((ann) => ({ ...ann, type: 'announcement' }));
+    let combined = [];
+    if (feedFilter === 'activity') {
+      combined = actItems;
+    } else if (feedFilter === 'announcement') {
+      combined = annItems;
+    } else {
+      combined = [...actItems, ...annItems];
+    }
+    return combined
+      .sort((a, b) => new Date(b.fromDate || b.date || 0) - new Date(a.fromDate || a.date || 0))
+      .slice(0, 8);
+  }, [activities, announcements, feedFilter]);
+
+  const getPriorityLabel = (priority) => {
+    if (priority === 'Urgent') return t('priorityUrgent') || 'Urgent';
+    if (priority === 'Important') return t('priorityImportant') || 'Important';
+    return t('priorityGeneral') || 'General';
+  };
 
   return (
     <div className="page-wrapper">
@@ -287,167 +264,402 @@ function Home() {
           <span className="divider-line"></span>
         </div>
 
-        {/* Redesigned Sacred Heritage & Lineage Section */}
-        <section className="section section-heritage" aria-labelledby="welcome-heading">
-          <div className="section-header">
-            <div>
-              <h2 id="welcome-heading" className="section-title">
-                {t('heritageTitle')}
-              </h2>
-              <p className="section-subtitle">
-                {t('heritageSubtitle')}
+        {/* Workspace Split: Editorial Heritage & Feed (Left) + Important Notices Side Panel (Right) */}
+        <div className="home-workspace-grid">
+          <div className="home-main-column">
+            {/* Sacred Heritage & Lineage Section (Editorial Layout) */}
+            <section className="section section-heritage editorial-section" aria-labelledby="welcome-heading">
+              <div className="section-header">
+                <div>
+                  <h2 id="welcome-heading" className="section-title">
+                    {t('heritageTitle')}
+                  </h2>
+                  <p className="section-subtitle">
+                    {t('heritageSubtitle')}
+                  </p>
+                </div>
+              </div>
+
+              <p className="editorial-lead-prose">
+                {t('heritageIntro')}
               </p>
-            </div>
+
+              {/* Distinctive Editorial Chronological Timeline */}
+              <div className="editorial-timeline-block">
+                <h3 className="editorial-sub-heading">
+                  {t('milestonesHeading')}
+                </h3>
+                <ol className="editorial-timeline">
+                  <li className="editorial-timeline-item">
+                    <div className="timeline-marker-col">
+                      <span className="timeline-year-pill">1928</span>
+                    </div>
+                    <div className="timeline-content-col">
+                      <h4 className="timeline-entry-title">{t('m1928Title')}</h4>
+                      <p className="timeline-entry-desc">{t('m1928Desc')}</p>
+                    </div>
+                  </li>
+
+                  <li className="editorial-timeline-item">
+                    <div className="timeline-marker-col">
+                      <span className="timeline-year-pill">1930</span>
+                    </div>
+                    <div className="timeline-content-col">
+                      <h4 className="timeline-entry-title">{t('m1930Title')}</h4>
+                      <p className="timeline-entry-desc">{t('m1930Desc')}</p>
+                    </div>
+                  </li>
+
+                  <li className="editorial-timeline-item">
+                    <div className="timeline-marker-col">
+                      <span className="timeline-year-pill">1965</span>
+                    </div>
+                    <div className="timeline-content-col">
+                      <h4 className="timeline-entry-title">{t('m1965Title')}</h4>
+                      <p className="timeline-entry-desc">{t('m1965Desc')}</p>
+                    </div>
+                  </li>
+
+                  <li className="editorial-timeline-item">
+                    <div className="timeline-marker-col">
+                      <span className="timeline-year-pill">2019</span>
+                    </div>
+                    <div className="timeline-content-col">
+                      <h4 className="timeline-entry-title">{t('m2019Title')}</h4>
+                      <p className="timeline-entry-desc">{t('m2019Desc')}</p>
+                    </div>
+                  </li>
+
+                  <li className="editorial-timeline-item is-current">
+                    <div className="timeline-marker-col">
+                      <span className="timeline-year-pill current">
+                        {currentLanguage === 'kn' ? 'ಪ್ರಸ್ತುತ' : currentLanguage === 'sa' ? 'साम्प्रतम्' : currentLanguage === 'te' ? 'ప్రస్తుతం' : 'Present'}
+                      </span>
+                    </div>
+                    <div className="timeline-content-col">
+                      <h4 className="timeline-entry-title">{t('mPresentTitle')}</h4>
+                      <p className="timeline-entry-desc">{t('mPresentDesc')}</p>
+                    </div>
+                  </li>
+                </ol>
+              </div>
+
+              {/* Activities at the Srimath (Hairline-Divided Columns) */}
+              <div className="editorial-programs-block">
+                <h3 className="editorial-sub-heading">
+                  {t('programsHeading')}
+                </h3>
+                <p className="programs-intro-text">
+                  {t('programsIntro')}
+                </p>
+                <div className="editorial-programs-strip">
+                  <div className="editorial-program-col">
+                    <span className="editorial-program-schedule">{t('discoursesSchedule')}</span>
+                    <h4 className="editorial-program-name">{t('discoursesTitle')}</h4>
+                    <p className="editorial-program-desc">{t('discoursesDesc')}</p>
+                  </div>
+
+                  <div className="editorial-program-col">
+                    <span className="editorial-program-schedule">{t('stotraSchedule')}</span>
+                    <h4 className="editorial-program-name">{t('stotraTitle')}</h4>
+                    <p className="editorial-program-desc">{t('stotraDesc')}</p>
+                  </div>
+
+                  <div className="editorial-program-col">
+                    <span className="editorial-program-schedule">{t('sanskritSchedule')}</span>
+                    <h4 className="editorial-program-name">{t('sanskritTitle')}</h4>
+                    <p className="editorial-program-desc">{t('sanskritDesc')}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Vision of the Srimath */}
+              <div className="editorial-vision-band">
+                <div className="vision-text-block">
+                  <h3>{t('visionTitle')}</h3>
+                  <p className="vision-lead-text">{t('visionLead')}</p>
+                  <div className="vision-badges-group">
+                    <span className="vision-pill">{t('vLearning')}</span>
+                    <span className="vision-pill">{t('vSanskrit')}</span>
+                    <span className="vision-pill">{t('vCulture')}</span>
+                  </div>
+                  <p className="vision-closing-text">{t('visionDesc')}</p>
+                </div>
+              </div>
+            </section>
+
+            {/* Unified Activities & Announcements Section */}
+            <section className="section editorial-feed-section" aria-labelledby="unified-feed-heading">
+              <div className="section-header editorial-feed-header">
+                <div>
+                  <h2 id="unified-feed-heading" className="section-title">
+                    {t('activitiesAnnouncementsTitle')}
+                  </h2>
+                  <p className="section-subtitle">{t('activitiesAnnouncementsSub')}</p>
+                </div>
+
+                <div className="feed-header-links">
+                  <button
+                    type="button"
+                    onClick={() => navigate(feedFilter === 'announcement' ? '/announcements' : '/activities')}
+                    className="btn-link-subtle"
+                  >
+                    <span>{feedFilter === 'announcement' ? t('viewAllNotices') : t('viewAllActivities')}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Accessible Category Filter Tabs */}
+              <div className="feed-tabs" role="tablist" aria-label={t('activitiesAnnouncementsTitle')}>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={feedFilter === 'all'}
+                  className={`feed-tab-btn ${feedFilter === 'all' ? 'active' : ''}`}
+                  onClick={() => setFeedFilter('all')}
+                >
+                  {t('filterAll')} ({activities.length + announcements.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={feedFilter === 'activity'}
+                  className={`feed-tab-btn ${feedFilter === 'activity' ? 'active' : ''}`}
+                  onClick={() => setFeedFilter('activity')}
+                >
+                  {t('filterActivities')} ({activities.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={feedFilter === 'announcement'}
+                  className={`feed-tab-btn ${feedFilter === 'announcement' ? 'active' : ''}`}
+                  onClick={() => setFeedFilter('announcement')}
+                >
+                  {t('filterAnnouncements')} ({announcements.length})
+                </button>
+              </div>
+
+              {loading ? (
+                <div className="editorial-status-box" aria-busy="true">
+                  <div className="loading-spinner"></div>
+                  <p>{t('loading')}</p>
+                </div>
+              ) : error ? (
+                <div className="editorial-status-box" role="alert">
+                  <h3>{t('error')}</h3>
+                  <button type="button" onClick={fetchData} className="btn btn-primary" style={{ marginTop: 'var(--spacing-sm)' }}>
+                    {t('retry')}
+                  </button>
+                </div>
+              ) : unifiedFeed.length > 0 ? (
+                <ul className="editorial-feed-list">
+                  {unifiedFeed.map((item) => {
+                    const isAnn = item.type === 'announcement';
+                    const firstMedia = item.images && item.images.length > 0 ? item.images[0] : null;
+                    const priority = item.priority || 'General';
+                    const dateVal = item.fromDate || item.date;
+
+                    return (
+                      <li key={`${item.type}-${item.id}`} className="editorial-feed-row">
+                        {firstMedia && (
+                          <div className="feed-row-media" aria-hidden="true">
+                            {isPdfFile(firstMedia) ? (
+                              <div className="feed-row-pdf">
+                                <DocumentIcon size={22} />
+                                <span>PDF</span>
+                              </div>
+                            ) : (
+                              <img
+                                src={getImageUrl(firstMedia)}
+                                alt=""
+                                loading="lazy"
+                                onError={(e) => { e.target.style.display = 'none'; }}
+                              />
+                            )}
+                          </div>
+                        )}
+
+                        <div className="feed-row-body">
+                          <div className="feed-row-tags">
+                            <span className={`event-type-pill ${isAnn ? 'is-announcement' : 'is-activity'}`}>
+                              {isAnn ? t('filterAnnouncements') : t('filterActivities')}
+                            </span>
+                            {isAnn && (
+                              <span className={`priority-badge priority-${priority.toLowerCase()}`}>
+                                {getPriorityLabel(priority)}
+                              </span>
+                            )}
+                            {item.isPinned && (
+                              <span className="event-pinned-pill">
+                                <PinIcon size={12} />
+                                <span>{t('pinnedNotice')}</span>
+                              </span>
+                            )}
+                          </div>
+
+                          <h3 className="feed-row-title">
+                            <button
+                              type="button"
+                              className="feed-row-title-btn"
+                              onClick={() => handleItemClick(item, item.type)}
+                            >
+                              {item.title}
+                            </button>
+                          </h3>
+
+                          {item.description && (
+                            <p className="feed-row-excerpt">{item.description}</p>
+                          )}
+
+                          <div className="feed-row-meta">
+                            {dateVal && (
+                              <span className="feed-meta-item">
+                                <CalendarIcon size={14} />
+                                <time dateTime={dateVal}>{formatDate(dateVal)}</time>
+                              </span>
+                            )}
+                            {item.timings && (
+                              <span className="feed-meta-item">
+                                <ClockIcon size={14} />
+                                <span>{item.timings}</span>
+                              </span>
+                            )}
+                            {item.venue && (
+                              <span className="feed-meta-item">
+                                <MapPinIcon size={14} />
+                                <span>{item.venue}</span>
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="feed-row-action">
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm feed-read-btn"
+                            onClick={() => handleItemClick(item, item.type)}
+                          >
+                            <span>{t('readDetails')}</span>
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <div className="editorial-empty-state">
+                  <p>{t('noFeedItems')}</p>
+                  <small>{t('noFeedItemsSub')}</small>
+                </div>
+              )}
+            </section>
           </div>
 
-          {/* Lead Introduction Banner */}
-          <div className="heritage-hero-banner">
-            <p className="heritage-lead-text">
-              {t('heritageIntro')}
-            </p>
-
-            {/* Chronological Milestone Timeline */}
-            <h3 className="heritage-sub-heading">
-              {t('milestonesHeading')}
-            </h3>
-            <div className="heritage-timeline">
-              <div className="timeline-card">
-                <span className="timeline-year-badge">1928</span>
-                <h4 className="timeline-card-title">{t('m1928Title')}</h4>
-                <p className="timeline-card-desc">
-                  {t('m1928Desc')}
-                </p>
+          {/* Dedicated Right-Hand Side Panel: Important Notices */}
+          <aside className="notices-side-panel" aria-labelledby="important-notices-heading">
+            <div className="notices-panel-header">
+              <div className="notices-panel-title-row">
+                <BellIcon size={19} className="notices-panel-icon" />
+                <h2 id="important-notices-heading" className="notices-panel-title">
+                  {t('importantNoticesTitle')}
+                </h2>
               </div>
-
-              <div className="timeline-card">
-                <span className="timeline-year-badge">1930</span>
-                <h4 className="timeline-card-title">{t('m1930Title')}</h4>
-                <p className="timeline-card-desc">
-                  {t('m1930Desc')}
-                </p>
-              </div>
-
-              <div className="timeline-card">
-                <span className="timeline-year-badge">1965</span>
-                <h4 className="timeline-card-title">{t('m1965Title')}</h4>
-                <p className="timeline-card-desc">
-                  {t('m1965Desc')}
-                </p>
-              </div>
-
-              <div className="timeline-card">
-                <span className="timeline-year-badge">2019</span>
-                <h4 className="timeline-card-title">{t('m2019Title')}</h4>
-                <p className="timeline-card-desc">
-                  {t('m2019Desc')}
-                </p>
-              </div>
-
-              <div className="timeline-card">
-                <span className="timeline-year-badge current">
-                  {currentLanguage === 'kn' ? 'ಪ್ರಸ್ತುತ' : currentLanguage === 'sa' ? 'साम्प्रतम्' : currentLanguage === 'te' ? 'ప్రస్తుతం' : 'Present'}
-                </span>
-                <h4 className="timeline-card-title">{t('mPresentTitle')}</h4>
-                <p className="timeline-card-desc">
-                  {t('mPresentDesc')}
-                </p>
-              </div>
+              <p className="notices-panel-sub">{t('importantNoticesSub')}</p>
             </div>
 
-            {/* Activities at the Srimath */}
-            <h3 className="heritage-sub-heading" style={{ marginTop: 'var(--spacing-xl)', marginBottom: 'var(--spacing-xs)' }}>
-              {t('programsHeading')}
-            </h3>
-            <p className="programs-intro-text">
-              {t('programsIntro')}
-            </p>
-            <div className="sacred-programs-grid">
-              <div className="sacred-program-card">
-                <div className="program-header">
-                  <div className="program-icon-title">
-                    <h4 className="program-name">{t('discoursesTitle')}</h4>
-                  </div>
-                  <span className="program-schedule-badge">{t('discoursesSchedule')}</span>
-                </div>
-                <p className="program-desc">
-                  {t('discoursesDesc')}
-                </p>
+            {loading ? (
+              <div className="notices-panel-status" aria-busy="true">
+                <div className="loading-spinner"></div>
               </div>
+            ) : importantNotices.length > 0 ? (
+              <div className="notices-panel-list" role="region" aria-label={t('importantNoticesTitle')}>
+                {importantNotices.map((notice) => {
+                  const priority = notice.priority || 'General';
+                  const dateVal = notice.fromDate || notice.date;
+                  return (
+                    <article
+                      key={notice.id}
+                      className={`notice-item ${notice.isPinned ? 'is-pinned' : ''} priority-border-${priority.toLowerCase()}`}
+                    >
+                      <button
+                        type="button"
+                        className="notice-item-trigger"
+                        onClick={() => handleItemClick(notice, 'announcement')}
+                      >
+                        <div className="notice-item-badges">
+                          <span className={`priority-badge priority-${priority.toLowerCase()}`}>
+                            {getPriorityLabel(priority)}
+                          </span>
+                          {notice.isPinned && (
+                            <span className="event-pinned-pill">
+                              <PinIcon size={11} />
+                              <span>{t('pinnedNotice')}</span>
+                            </span>
+                          )}
+                        </div>
 
-              <div className="sacred-program-card">
-                <div className="program-header">
-                  <div className="program-icon-title">
-                    <h4 className="program-name">{t('stotraTitle')}</h4>
-                  </div>
-                  <span className="program-schedule-badge">{t('stotraSchedule')}</span>
-                </div>
-                <p className="program-desc">
-                  {t('stotraDesc')}
-                </p>
-              </div>
+                        <h3 className="notice-item-title">{notice.title}</h3>
 
-              <div className="sacred-program-card">
-                <div className="program-header">
-                  <div className="program-icon-title">
-                    <h4 className="program-name">{t('sanskritTitle')}</h4>
-                  </div>
-                  <span className="program-schedule-badge">{t('sanskritSchedule')}</span>
-                </div>
-                <p className="program-desc">
-                  {t('sanskritDesc')}
-                </p>
+                        {notice.description && (
+                          <p className="notice-item-desc">{notice.description}</p>
+                        )}
+
+                        {dateVal && (
+                          <div className="notice-item-date">
+                            <CalendarIcon size={13} />
+                            <time dateTime={dateVal}>{formatDate(dateVal)}</time>
+                          </div>
+                        )}
+                      </button>
+                    </article>
+                  );
+                })}
               </div>
+            ) : (
+              <div className="notices-panel-empty">
+                <p>{t('noNotices')}</p>
+              </div>
+            )}
+
+            <div className="notices-panel-footer">
+              <button
+                type="button"
+                className="notices-view-all-btn"
+                onClick={() => navigate('/announcements')}
+              >
+                <span>{t('viewAllNotices')}</span>
+                <ArrowRightIcon size={15} />
+              </button>
             </div>
+          </aside>
+        </div>
 
-            {/* Vision of the Srimath */}
-            <div className="sacred-vision-card">
-              <div className="vision-text-block">
-                <h3>{t('visionTitle')}</h3>
-                <p className="vision-lead-text">{t('visionLead')}</p>
-                <div className="vision-badges-group">
-                  <span className="vision-pill">{t('vLearning')}</span>
-                  <span className="vision-pill">{t('vSanskrit')}</span>
-                  <span className="vision-pill">{t('vCulture')}</span>
-                </div>
-                <p className="vision-closing-text">{t('visionDesc')}</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 4 Sacred Heritage Pillars */}
+        {/* 4 Sacred Heritage Pillars (Minimal Typographic Strip) */}
         <section aria-label="Core Pillars of the Mutt" className="section section-pillars">
-          <div className="grid grid-4">
-            <article className="pillar-card">
+          <div className="editorial-pillars-strip">
+            <article className="editorial-pillar-item">
               <div className="pillar-num">01</div>
               <h3 className="pillar-title">{t('p1Title')}</h3>
-              <p className="pillar-desc">
-                {t('p1Desc')}
-              </p>
+              <p className="pillar-desc">{t('p1Desc')}</p>
             </article>
 
-            <article className="pillar-card">
+            <article className="editorial-pillar-item">
               <div className="pillar-num">02</div>
               <h3 className="pillar-title">{t('p2Title')}</h3>
-              <p className="pillar-desc">
-                {t('p2Desc')}
-              </p>
+              <p className="pillar-desc">{t('p2Desc')}</p>
             </article>
 
-            <article className="pillar-card">
+            <article className="editorial-pillar-item">
               <div className="pillar-num">03</div>
               <h3 className="pillar-title">{t('p3Title')}</h3>
-              <p className="pillar-desc">
-                {t('p3Desc')}
-              </p>
+              <p className="pillar-desc">{t('p3Desc')}</p>
             </article>
 
-            <article className="pillar-card">
+            <article className="editorial-pillar-item">
               <div className="pillar-num">04</div>
               <h3 className="pillar-title">{t('p4Title')}</h3>
-              <p className="pillar-desc">
-                {t('p4Desc')}
-              </p>
+              <p className="pillar-desc">{t('p4Desc')}</p>
             </article>
           </div>
         </section>
@@ -476,188 +688,21 @@ function Home() {
             </button>
           </div>
         </section>
-
-        {/* Traditional Sacred Divider */}
-        <div className="traditional-divider" aria-hidden="true">
-          <span className="divider-line"></span>
-          <span className="divider-symbol">{t('sacredShloka')}</span>
-          <span className="divider-line"></span>
-        </div>
-
-        {loading ? (
-          <section className="section" aria-busy="true" aria-label="Loading content">
-            <div className="loading-container">
-              <div className="loading-spinner"></div>
-              <p>{t('loading')}</p>
-            </div>
-          </section>
-        ) : error ? (
-          <section className="section" role="alert" aria-label="Error loading content">
-            <div className="error-container">
-              <h2>{t('error')}</h2>
-              <p>{error}</p>
-              <button type="button" onClick={fetchData} className="btn btn-primary">
-                {t('retry')}
-              </button>
-            </div>
-          </section>
-        ) : (
-          <>
-            {/* Recent Activities Section */}
-            <section className="section" aria-labelledby="activities-heading">
-              <div className="section-header">
-                <div>
-                  <h2 id="activities-heading" className="section-title">
-                    {t('activitiesTitle')}
-                  </h2>
-                  <p className="section-subtitle">{t('activitiesSub')}</p>
-                </div>
-                {activities.length > 3 && (
-                  <button type="button" onClick={() => navigate('/activities')} className="btn btn-secondary">
-                    {t('viewAllActivities')}
-                  </button>
-                )}
-              </div>
-
-              {activities.length > 0 ? (
-                <div className="grid grid-3">
-                  {activities.slice(0, 3).map((activity) => renderCard(activity, 'activity'))}
-                </div>
-              ) : (
-                <div className="card empty-state-card">
-                  <p>{t('noActivities')}</p>
-                  <small style={{ color: 'var(--text-muted)' }}>{t('noActivitiesSub')}</small>
-                </div>
-              )}
-            </section>
-
-            {/* Recent Announcements Section */}
-            <section className="section" aria-labelledby="announcements-heading">
-              <div className="section-header">
-                <div>
-                  <h2 id="announcements-heading" className="section-title">
-                    {t('announcementsTitle')}
-                  </h2>
-                  <p className="section-subtitle">{t('announcementsSub')}</p>
-                </div>
-                {announcements.length > 3 && (
-                  <button type="button" onClick={() => navigate('/announcements')} className="btn btn-secondary">
-                    {t('viewAllAnnouncements')}
-                  </button>
-                )}
-              </div>
-
-              {announcements.length > 0 ? (
-                <div className="grid grid-3">
-                  {announcements.slice(0, 3).map((announcement) => renderCard(announcement, 'announcement'))}
-                </div>
-              ) : (
-                <div className="card empty-state-card">
-                  <p>{t('noAnnouncements')}</p>
-                  <small style={{ color: 'var(--text-muted)' }}>{t('noAnnouncementsSub')}</small>
-                </div>
-              )}
-            </section>
-          </>
-        )}
       </main>
 
-      {/* Accessible Detail Modal */}
-      {showModal && selectedItem && (
-        <div
-          className="modal-overlay"
-          onClick={closeModal}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="modal-item-title"
-        >
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="modal-close-btn"
-              onClick={closeModal}
-              aria-label="Close dialog"
-            >
-              &times;
-            </button>
-            <div className="modal-header">
-              <h2 id="modal-item-title">{selectedItem.title}</h2>
-              {selectedItem.date && (
-                <time dateTime={selectedItem.date} className="date" style={{ color: 'var(--text-muted)' }}>
-                  {formatDate(selectedItem.date)}
-                </time>
-              )}
-            </div>
-            <div className="modal-content" style={{ marginTop: 'var(--spacing-md)' }}>
-              <p style={{ fontSize: '1rem', lineHeight: '1.7' }}>{selectedItem.description}</p>
-
-              {selectedItem.images && selectedItem.images.length > 0 && (
-                <div className="modal-images" style={{ marginTop: 'var(--spacing-lg)' }}>
-                  <h4 style={{ marginBottom: 'var(--spacing-sm)' }}>{t('attachedMedia')}</h4>
-                  {selectedItem.images.map((img, idx) => {
-                    const isPdf = isPdfFile(img);
-                    if (isPdf) {
-                      return (
-                        <div
-                          key={idx}
-                          className="modal-pdf-card"
-                          onClick={() => setActiveMedia({ media: img, title: selectedItem.title })}
-                          role="button"
-                          tabIndex="0"
-                          style={{ cursor: 'pointer' }}
-                        >
-                          <div className="modal-pdf-info">
-                            <span className="modal-pdf-badge" aria-hidden="true">PDF</span>
-                            <div>
-                              <div className="modal-pdf-name">{img.split('/').pop()}</div>
-                              <div className="modal-pdf-sub">{t('pdfDoc')}</div>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-primary"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openMediaInNewTab(img);
-                            }}
-                          >
-                            {t('openNewTab')}
-                          </button>
-                        </div>
-                      );
-                    }
-                    return (
-                      <div
-                        key={idx}
-                        className="modal-image-card"
-                        onClick={() => setActiveMedia({ media: img, title: selectedItem.title })}
-                        title="Click to view full image"
-                        role="button"
-                        tabIndex="0"
-                        style={{ cursor: 'pointer', marginBottom: 'var(--spacing-sm)' }}
-                      >
-                        <img
-                          src={getImageUrl(img)}
-                          alt={`${selectedItem.type} document ${idx + 1}`}
-                          className="modal-image"
-                          style={{ borderRadius: 'var(--radius-sm)', maxHeight: '250px', objectFit: 'contain' }}
-                          onError={(e) => {
-                            e.target.style.display = 'none';
-                          }}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-            <div className="form-actions">
-              <button type="button" onClick={closeModal} className="btn btn-secondary">
-                {t('close')}
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* Refined Event / Notice Detail Modal */}
+      {selectedItem && (
+        <EventDetailModal
+          item={selectedItem}
+          onClose={closeModal}
+          onSelectMedia={setActiveMedia}
+          onParticipate={() => {
+            closeModal();
+            navigate('/donation');
+          }}
+          formatDate={formatDate}
+          t={t}
+        />
       )}
 
       {/* Media Lightbox */}

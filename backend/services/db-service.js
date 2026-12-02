@@ -205,6 +205,8 @@ function mapActivityRow(row) {
     date: row.date,
     fromDate: row.from_date,
     toDate: row.to_date,
+    timings: row.timings || '',
+    venue: row.venue || '',
     description: row.description,
     images: Array.isArray(row.images) ? row.images : []
   };
@@ -229,10 +231,20 @@ async function createActivity(activity) {
   if (db.isPgConnected()) {
     try {
       const res = await db.query(
-        `INSERT INTO activities (id, title, date, from_date, to_date, description, images)
-         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
+        `INSERT INTO activities (id, title, date, from_date, to_date, timings, venue, description, images)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
          RETURNING *`,
-        [id, activity.title, activity.date || '', activity.fromDate || activity.date || '', activity.toDate || '', activity.description || '', images]
+        [
+          id,
+          activity.title,
+          activity.date || '',
+          activity.fromDate || activity.date || '',
+          activity.toDate || '',
+          activity.timings || '',
+          activity.venue || '',
+          activity.description || '',
+          images
+        ]
       );
       return mapActivityRow(res.rows[0]);
     } catch (e) {
@@ -256,11 +268,23 @@ async function updateActivity(id, activity) {
              date = COALESCE($2, date),
              from_date = COALESCE($3, from_date),
              to_date = COALESCE($4, to_date),
-             description = COALESCE($5, description),
-             images = COALESCE($6::jsonb, images)
-         WHERE id = $7
+             timings = COALESCE($5, timings),
+             venue = COALESCE($6, venue),
+             description = COALESCE($7, description),
+             images = COALESCE($8::jsonb, images)
+         WHERE id = $9
          RETURNING *`,
-        [activity.title, activity.date, activity.fromDate, activity.toDate, activity.description, images, id.toString()]
+        [
+          activity.title,
+          activity.date,
+          activity.fromDate,
+          activity.toDate,
+          activity.timings,
+          activity.venue,
+          activity.description,
+          images,
+          id.toString()
+        ]
       );
       if (res.rows.length > 0) return mapActivityRow(res.rows[0]);
     } catch (e) {
@@ -304,6 +328,11 @@ function mapAnnouncementRow(row) {
     date: row.date,
     fromDate: row.from_date,
     toDate: row.to_date,
+    timings: row.timings || '',
+    venue: row.venue || '',
+    priority: row.priority || 'General',
+    isPinned: Boolean(row.is_pinned),
+    isPublished: row.is_published !== false,
     description: row.description,
     images: Array.isArray(row.images) ? row.images : []
   };
@@ -312,7 +341,7 @@ function mapAnnouncementRow(row) {
 async function getAnnouncements() {
   if (db.isPgConnected()) {
     try {
-      const res = await db.query('SELECT * FROM announcements ORDER BY created_at DESC');
+      const res = await db.query('SELECT * FROM announcements ORDER BY is_pinned DESC, created_at DESC');
       return res.rows.map(mapAnnouncementRow);
     } catch (e) {
       console.warn('Postgres getAnnouncements error:', e.message);
@@ -324,14 +353,30 @@ async function getAnnouncements() {
 async function createAnnouncement(announcement) {
   const id = announcement.id ? announcement.id.toString() : Date.now().toString();
   const images = Array.isArray(announcement.images) ? JSON.stringify(announcement.images) : '[]';
+  const priority = announcement.priority || 'General';
+  const isPinned = Boolean(announcement.isPinned);
+  const isPublished = announcement.isPublished !== false;
 
   if (db.isPgConnected()) {
     try {
       const res = await db.query(
-        `INSERT INTO announcements (id, title, date, from_date, to_date, description, images)
-         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
+        `INSERT INTO announcements (id, title, date, from_date, to_date, timings, venue, priority, is_pinned, is_published, description, images)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb)
          RETURNING *`,
-        [id, announcement.title, announcement.date || '', announcement.fromDate || announcement.date || '', announcement.toDate || '', announcement.description || '', images]
+        [
+          id,
+          announcement.title,
+          announcement.date || '',
+          announcement.fromDate || announcement.date || '',
+          announcement.toDate || '',
+          announcement.timings || '',
+          announcement.venue || '',
+          priority,
+          isPinned,
+          isPublished,
+          announcement.description || '',
+          images
+        ]
       );
       return mapAnnouncementRow(res.rows[0]);
     } catch (e) {
@@ -339,7 +384,14 @@ async function createAnnouncement(announcement) {
     }
   }
   const items = await readJsonFile('announcements.json', []);
-  const newItem = { id, ...announcement, images: announcement.images || [] };
+  const newItem = {
+    id,
+    ...announcement,
+    priority,
+    isPinned,
+    isPublished,
+    images: announcement.images || []
+  };
   items.push(newItem);
   await writeJsonFile('announcements.json', items);
   return newItem;
@@ -347,6 +399,9 @@ async function createAnnouncement(announcement) {
 
 async function updateAnnouncement(id, announcement) {
   const images = Array.isArray(announcement.images) ? JSON.stringify(announcement.images) : undefined;
+  const isPinned = announcement.isPinned !== undefined ? Boolean(announcement.isPinned) : undefined;
+  const isPublished = announcement.isPublished !== undefined ? Boolean(announcement.isPublished) : undefined;
+
   if (db.isPgConnected()) {
     try {
       const res = await db.query(
@@ -355,11 +410,29 @@ async function updateAnnouncement(id, announcement) {
              date = COALESCE($2, date),
              from_date = COALESCE($3, from_date),
              to_date = COALESCE($4, to_date),
-             description = COALESCE($5, description),
-             images = COALESCE($6::jsonb, images)
-         WHERE id = $7
+             timings = COALESCE($5, timings),
+             venue = COALESCE($6, venue),
+             priority = COALESCE($7, priority),
+             is_pinned = COALESCE($8, is_pinned),
+             is_published = COALESCE($9, is_published),
+             description = COALESCE($10, description),
+             images = COALESCE($11::jsonb, images)
+         WHERE id = $12
          RETURNING *`,
-        [announcement.title, announcement.date, announcement.fromDate, announcement.toDate, announcement.description, images, id.toString()]
+        [
+          announcement.title,
+          announcement.date,
+          announcement.fromDate,
+          announcement.toDate,
+          announcement.timings,
+          announcement.venue,
+          announcement.priority,
+          isPinned,
+          isPublished,
+          announcement.description,
+          images,
+          id.toString()
+        ]
       );
       if (res.rows.length > 0) return mapAnnouncementRow(res.rows[0]);
     } catch (e) {

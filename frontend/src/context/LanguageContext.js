@@ -146,12 +146,27 @@ export const LanguageProvider = ({ children }) => {
       noActivities: 'ಪ್ರಸ್ತುತ ಯಾವುದೇ ಕಾರ್ಯಕ್ರಮಗಳು ಯೋಜಿಸಲಾಗಿಲ್ಲ.',
       noActivitiesSub: 'ಮುಂದಿನ ಪೂಜಾ ಕಾರ್ಯಕ್ರಮಗಳ ವಿವರಗಳು ಶೀಘ್ರದಲ್ಲೇ ಪ್ರಕಟವಾಗಲಿವೆ.',
 
-      // Announcements
+      // Announcements & Important Notices
       announcementsTitle: 'ವಿಶೇಷ ಪ್ರಕಟಣೆಗಳು',
       announcementsSub: 'ಮಠದ ಸುತ್ತೋಲೆಗಳು, ಸೇವಾ ವೇಳಾಪಟ್ಟಿ ಮತ್ತು ಮುಖ್ಯ ಸೂಚನೆಗಳು',
       viewAllAnnouncements: 'ಎಲ್ಲಾ ಪ್ರಕಟಣೆಗಳನ್ನು ವೀಕ್ಷಿಸಿ →',
       noAnnouncements: 'ಪ್ರಸ್ತುತ ಯಾವುದೇ ಹೊಸ ಪ್ರಕಟಣೆಗಳಿಲ್ಲ.',
       noAnnouncementsSub: 'ಹೊಸ ಸುತ್ತೋಲೆಗಳು ಇಲ್ಲಿ ಪ್ರಕಟಗೊಳ್ಳಲಿವೆ.',
+      importantNoticesTitle: 'ಮುಖ್ಯ ಸೂಚನೆಗಳು',
+      importantNoticesSub: 'ತುರ್ತು ಪ್ರಕಟಣೆಗಳು, ಸುತ್ತೋಲೆಗಳು ಮತ್ತು ಜ್ಞಾಪನೆಗಳು',
+      viewAllNotices: 'ಎಲ್ಲಾ ಸೂಚನೆಗಳನ್ನು ವೀಕ್ಷಿಸಿ',
+      noNotices: 'ಪ್ರಸ್ತುತ ಯಾವುದೇ ಮುಖ್ಯ ಸೂಚನೆಗಳಿಲ್ಲ.',
+      priorityUrgent: 'ತುರ್ತು',
+      priorityImportant: 'ಪ್ರಮುಖ',
+      priorityGeneral: 'ಸಾಮಾನ್ಯ',
+      pinnedNotice: 'ಪಿನ್ ಮಾಡಲಾಗಿದೆ',
+      activitiesAnnouncementsTitle: 'ಕಾರ್ಯಕ್ರಮಗಳು ಮತ್ತು ಪ್ರಕಟಣೆಗಳು',
+      activitiesAnnouncementsSub: 'ಧಾರ್ಮಿಕ ಉತ್ಸವಗಳು, ಮಠದ ಚಟುವಟಿಕೆಗಳು ಮತ್ತು ಅಧಿಕೃತ ಸುತ್ತೋಲೆಗಳು',
+      filterAll: 'ಎಲ್ಲಾ',
+      filterActivities: 'ಕಾರ್ಯಕ್ರಮಗಳು',
+      filterAnnouncements: 'ಪ್ರಕಟಣೆಗಳು',
+      noFeedItems: 'ಈ ವಿಭಾಗದಲ್ಲಿ ಪ್ರಸ್ತುತ ಯಾವುದೇ ಮಾಹಿತಿ ಲಭ್ಯವಿಲ್ಲ.',
+      noFeedItemsSub: 'ಹೊಸ ಕಾರ್ಯಕ್ರಮಗಳು ಮತ್ತು ಪ್ರಕಟಣೆಗಳು ಶೀಘ್ರದಲ್ಲೇ ಇಲ್ಲಿ ಪ್ರಕಟವಾಗಲಿವೆ.',
 
       // Common
       readDetails: 'ವಿವರಗಳನ್ನು ಓದಿ →',
@@ -164,6 +179,10 @@ export const LanguageProvider = ({ children }) => {
       attachedMedia: 'ಲಗತ್ತಿಸಲಾದ ದಾಖಲೆಗಳು & ಚಿತ್ರಗಳು',
       openNewTab: 'ಹೊಸ ಪುಟದಲ್ಲಿ ತೆರೆಯಿರಿ',
       pdfDoc: 'PDF ದಾಖಲೆ',
+      modalDateRange: 'ದಿನಾಂಕ',
+      modalTimings: 'ಸಮಯ',
+      modalVenue: 'ಸ್ಥಳ',
+      modalParticipate: 'ಸೇವೆಯಲ್ಲಿ ಪಾಲ್ಗೊಳ್ಳಿ / ದೇಣಿಗೆ',
 
       // Footer
       quickLinks: 'ತ್ವರಿತ ಲಿಂಕ್‌ಗಳು',
@@ -278,12 +297,27 @@ export const LanguageProvider = ({ children }) => {
       noActivities: 'No activities currently scheduled.',
       noActivitiesSub: 'Check back soon for upcoming celebrations and festivals.',
 
-      // Announcements
+      // Announcements & Important Notices
       announcementsTitle: 'Important Notices',
       announcementsSub: 'Timely circulars, seva schedules, and mutt notifications',
       viewAllAnnouncements: 'View All Announcements →',
       noAnnouncements: 'No active announcements currently.',
       noAnnouncementsSub: 'Important circulars will be published here.',
+      importantNoticesTitle: 'Important Notices',
+      importantNoticesSub: 'Priority circulars, urgent updates & reminders',
+      viewAllNotices: 'View All Notices',
+      noNotices: 'No priority notices at this time.',
+      priorityUrgent: 'Urgent',
+      priorityImportant: 'Important',
+      priorityGeneral: 'General',
+      pinnedNotice: 'Pinned',
+      activitiesAnnouncementsTitle: 'Activities & Announcements',
+      activitiesAnnouncementsSub: 'Sacred celebrations, institutional initiatives, and official circulars',
+      filterAll: 'All',
+      filterActivities: 'Activities',
+      filterAnnouncements: 'Announcements',
+      noFeedItems: 'No items currently available in this category.',
+      noFeedItemsSub: 'Upcoming activities and official notices will appear here.',
 
       // Common
       readDetails: 'Read Details →',
@@ -296,6 +330,10 @@ export const LanguageProvider = ({ children }) => {
       attachedMedia: 'Attached Media & Documents',
       openNewTab: 'Open in New Tab',
       pdfDoc: 'PDF Document',
+      modalDateRange: 'Date',
+      modalTimings: 'Timings',
+      modalVenue: 'Venue',
+      modalParticipate: 'Participate / Book Seva',
 
       // Footer
       quickLinks: 'Quick Links',
@@ -410,12 +448,27 @@ export const LanguageProvider = ({ children }) => {
       noActivities: 'साम्प्रतं कोऽपि कार्यक्रमः नास्ति।',
       noActivitiesSub: 'शीघ्रमेव नूतनविवरणानि प्रकाश्यन्ते।',
 
-      // Announcements
+      // Announcements & Important Notices
       announcementsTitle: 'महत्वपूर्णाः घोषणाः',
       announcementsSub: 'मठस्य परिपत्राणि सेवासारिण्यश्च',
       viewAllAnnouncements: 'सर्वाः घोषणाः पश्यन्तु →',
       noAnnouncements: 'साम्प्रतं कोऽपि घोषणा नास्ति।',
       noAnnouncementsSub: 'नूतनाः सूचकाः अत्र आगमिष्यन्ति।',
+      importantNoticesTitle: 'प्रमुखसूचनाः',
+      importantNoticesSub: 'तत्कालसूचनाः मठपरिपत्राणि च',
+      viewAllNotices: 'सर्वाः सूचनाः पश्यन्तु',
+      noNotices: 'साम्प्रतं कापि प्रमुखसूचना नास्ति।',
+      priorityUrgent: 'अत्यावश्यकम्',
+      priorityImportant: 'महत्त्वपूर्णम्',
+      priorityGeneral: 'सामान्यम्',
+      pinnedNotice: 'स्थापितम्',
+      activitiesAnnouncementsTitle: 'कार्यक्रमाः घोषणाश्च',
+      activitiesAnnouncementsSub: 'धार्मिकोत्सवाः, मठकार्यक्रमाः, आधिकारिकपरिपत्राणि च',
+      filterAll: 'सर्वम्',
+      filterActivities: 'कार्यक्रमाः',
+      filterAnnouncements: 'घोषणाः',
+      noFeedItems: 'अस्मिन् विभागे साम्प्रतं किमपि नास्ति।',
+      noFeedItemsSub: 'आगामिनः कार्यक्रमाः सूचनाश्च अत्र प्रकाश्यन्ते।',
 
       // Common
       readDetails: 'विवरणं पठन्तु →',
@@ -428,6 +481,10 @@ export const LanguageProvider = ({ children }) => {
       attachedMedia: 'संलग्नानि चित्राणि तथा पत्राणि',
       openNewTab: 'नूतने विण्डोमध्ये उद्घाटयतु',
       pdfDoc: 'PDF पत्रम्',
+      modalDateRange: 'दिनाङ्कः',
+      modalTimings: 'समयः',
+      modalVenue: 'स्थानम्',
+      modalParticipate: 'सेवायां भागं भजन्तु / समर्पणम्',
 
       // Footer
       quickLinks: 'शीघ्रसम्पर्काः',
@@ -542,12 +599,27 @@ export const LanguageProvider = ({ children }) => {
       noActivities: 'ప్రస్తుతం ఏ కార్యక్రమాలూ షెడ్యూల్ చేయబడలేదు.',
       noActivitiesSub: 'త్వరలోనే వివరాలు ప్రచురించబడతాయి.',
 
-      // Announcements
+      // Announcements & Important Notices
       announcementsTitle: 'ముఖ్య ప్రకటనలు',
       announcementsSub: 'మఠం సర్క్యులర్లు, సేవా సమయాలు మరియు ముఖ్య సమాచారం',
       viewAllAnnouncements: 'అన్ని ప్రకటనలను చూడండి →',
       noAnnouncements: 'ప్రస్తుతం ఏ ప్రకటనలూ లేవు.',
       noAnnouncementsSub: 'ముఖ్య నవీకరణలు ఇక్కడ ప్రచురించబడతాయి.',
+      importantNoticesTitle: 'ముఖ్యమైన సూచనలు',
+      importantNoticesSub: 'అత్యవసర ప్రకటనలు, సర్క్యులర్లు మరియు రిమైండర్లు',
+      viewAllNotices: 'అన్ని సూచనలు చూడండి',
+      noNotices: 'ప్రస్తుతం ముఖ్యమైన సూచనలు ఏవీ లేవు.',
+      priorityUrgent: 'అత్యవసరం',
+      priorityImportant: 'ముఖ్యం',
+      priorityGeneral: 'సాధారణం',
+      pinnedNotice: 'పిన్ చేయబడింది',
+      activitiesAnnouncementsTitle: 'కార్యక్రమాలు & ప్రకటనలు',
+      activitiesAnnouncementsSub: 'ధార్మిక ఉత్సవాలు, మఠం కార్యక్రమాలు మరియు అధికారిక ప్రకటనలు',
+      filterAll: 'అన్నీ',
+      filterActivities: 'కార్యక్రమాలు',
+      filterAnnouncements: 'ప్రకటనలు',
+      noFeedItems: 'ఈ విభాగంలో ప్రస్తుతం సమాచారం అందుబాటులో లేదు.',
+      noFeedItemsSub: 'రాబోయే కార్యక్రమాలు మరియు ప్రకటనలు ఇక్కడ ప్రచురించబడతాయి.',
 
       // Common
       readDetails: 'వివరాలు చదవండి →',
@@ -560,6 +632,10 @@ export const LanguageProvider = ({ children }) => {
       attachedMedia: 'జతచేసిన పత్రాలు & చిత్రాలు',
       openNewTab: 'కొత్త ట్యాబ్‌లో తెరవండి',
       pdfDoc: 'PDF పత్రం',
+      modalDateRange: 'తేదీ',
+      modalTimings: 'సమయం',
+      modalVenue: 'వేదిక',
+      modalParticipate: 'సేవలో పాల్గొనండి / విరాళం',
 
       // Footer
       quickLinks: 'త్వరిత లింకులు',

@@ -2,9 +2,13 @@ import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import MediaModal from '../components/MediaModal';
-import { getImageUrl, isPdfFile, openMediaInNewTab } from '../utils/imageUtils';
+import EventDetailModal from '../components/EventDetailModal';
+import { PinIcon } from '../components/Icons';
+import { getImageUrl, isPdfFile } from '../utils/imageUtils';
 import API_BASE from '../config/api';
 import { useLanguage } from '../context/LanguageContext';
+
+const PRIORITY_RANK = { Urgent: 0, Important: 1, General: 2 };
 
 function Announcements() {
   const { currentLanguage, t } = useLanguage();
@@ -19,14 +23,22 @@ function Announcements() {
     try {
       setLoading(true);
       setError(null);
-      const response = await fetch(`${API_BASE}/announcements`);
+      const response = await fetch(`${API_BASE}/announcements?published=true`);
       
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       
       const data = await response.json();
-      setAnnouncements(Array.isArray(data) ? data : []);
+      const published = (Array.isArray(data) ? data : []).filter((a) => a.isPublished !== false);
+      published.sort((a, b) => {
+        if (Boolean(a.isPinned) !== Boolean(b.isPinned)) return a.isPinned ? -1 : 1;
+        const pA = PRIORITY_RANK[a.priority] ?? 2;
+        const pB = PRIORITY_RANK[b.priority] ?? 2;
+        if (pA !== pB) return pA - pB;
+        return new Date(b.fromDate || b.date || 0) - new Date(a.fromDate || a.date || 0);
+      });
+      setAnnouncements(published);
     } catch (err) {
       console.error('Error fetching announcements:', err);
       setError('Failed to load announcements. Please check your connection and try again.');
@@ -38,7 +50,8 @@ function Announcements() {
   const formatDate = (dateString) => {
     if (!dateString) return '';
     try {
-      return new Date(dateString).toLocaleDateString('en-IN', {
+      const localeMap = { kn: 'kn-IN', te: 'te-IN', sa: 'hi-IN', en: 'en-IN' };
+      return new Date(dateString).toLocaleDateString(localeMap[currentLanguage] || 'en-IN', {
         year: 'numeric',
         month: 'long',
         day: 'numeric'
@@ -51,17 +64,6 @@ function Announcements() {
   useEffect(() => {
     fetchAnnouncements();
   }, [fetchAnnouncements]);
-
-  // Modal keyboard handling
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && selectedAnnouncement) {
-        setSelectedAnnouncement(null);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedAnnouncement]);
 
   // Filtered announcements
   const filteredAnnouncements = useMemo(() => {
@@ -130,9 +132,23 @@ function Announcements() {
       )}
       
       <header className="card-header">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
           <h3 className="card-title">{announcement.title}</h3>
-          <span className="badge badge-warning" style={{ fontSize: '0.7rem' }}>Circular</span>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+            {announcement.isPinned && (
+              <span className="event-pinned-pill" title={t('pinnedNotice')}>
+                <PinIcon size={12} />
+                <span>{t('pinnedNotice')}</span>
+              </span>
+            )}
+            <span className={`priority-badge priority-${(announcement.priority || 'General').toLowerCase()}`}>
+              {announcement.priority === 'Urgent'
+                ? t('priorityUrgent')
+                : announcement.priority === 'Important'
+                  ? t('priorityImportant')
+                  : t('priorityGeneral')}
+            </span>
+          </div>
         </div>
         {(announcement.date || announcement.fromDate) && (
           <time dateTime={announcement.fromDate || announcement.date} className="date" style={{ color: 'var(--text-muted)' }}>
@@ -234,105 +250,13 @@ function Announcements() {
 
       {/* Announcement Details Modal */}
       {selectedAnnouncement && (
-        <div 
-          className="modal-overlay" 
-          onClick={() => setSelectedAnnouncement(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="announcement-modal-title"
-        >
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <button 
-              type="button" 
-              className="modal-close-btn" 
-              onClick={() => setSelectedAnnouncement(null)}
-              aria-label="Close dialog"
-            >
-              &times;
-            </button>
-            <div className="modal-header">
-              <h2 id="announcement-modal-title">{selectedAnnouncement.title}</h2>
-              {(selectedAnnouncement.date || selectedAnnouncement.fromDate) && (
-                <time dateTime={selectedAnnouncement.fromDate || selectedAnnouncement.date} className="date" style={{ color: 'var(--text-muted)' }}>
-                  {formatDate(selectedAnnouncement.date || selectedAnnouncement.fromDate)}
-                </time>
-              )}
-            </div>
-            <div className="modal-content" style={{ marginTop: 'var(--spacing-md)' }}>
-              <p style={{ fontSize: '1rem', lineHeight: '1.7' }}>{selectedAnnouncement.description}</p>
-              
-              {selectedAnnouncement.fromDate && selectedAnnouncement.toDate && (
-                <div className="announcement-dates" style={{ margin: 'var(--spacing-md) 0', padding: 'var(--spacing-sm)', background: 'var(--bg-secondary)', borderRadius: 'var(--radius-sm)' }}>
-                  <p style={{ margin: '4px 0' }}><strong>Effective From:</strong> {formatDate(selectedAnnouncement.fromDate)}</p>
-                  <p style={{ margin: '4px 0' }}><strong>Valid Until:</strong> {formatDate(selectedAnnouncement.toDate)}</p>
-                </div>
-              )}
-
-              {selectedAnnouncement.images && selectedAnnouncement.images.length > 0 && (
-                <div className="modal-images" style={{ marginTop: 'var(--spacing-lg)' }}>
-                  <h4 style={{ marginBottom: 'var(--spacing-sm)' }}>Notice Attachments</h4>
-                  {selectedAnnouncement.images.map((img, idx) => {
-                    const isPdf = isPdfFile(img);
-                    if (isPdf) {
-                      return (
-                        <div 
-                          key={idx} 
-                          className="modal-pdf-card"
-                          onClick={() => setActiveMedia({ media: img, title: selectedAnnouncement.title })}
-                          role="button"
-                          tabIndex="0"
-                          style={{ cursor: 'pointer' }}
-                        >
-                          <div className="modal-pdf-info">
-                            <span className="modal-pdf-badge" aria-hidden="true">PDF</span>
-                            <div>
-                              <div className="modal-pdf-name">{img.split('/').pop()}</div>
-                              <div className="modal-pdf-sub">PDF Notice Document &bull; Click to open</div>
-                            </div>
-                          </div>
-                          <button 
-                            type="button" 
-                            className="btn btn-sm btn-primary"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openMediaInNewTab(img);
-                            }}
-                          >
-                            Open PDF
-                          </button>
-                        </div>
-                      );
-                    }
-                    return (
-                      <div 
-                        key={idx} 
-                        className="modal-image-card"
-                        onClick={() => setActiveMedia({ media: img, title: selectedAnnouncement.title })}
-                        title="Click to view full image"
-                        role="button"
-                        tabIndex="0"
-                        style={{ cursor: 'pointer', marginBottom: 'var(--spacing-sm)' }}
-                      >
-                        <img 
-                          src={getImageUrl(img)} 
-                          alt={`Announcement media ${idx + 1}`}
-                          className="modal-image"
-                          style={{ borderRadius: 'var(--radius-sm)', maxHeight: '250px', objectFit: 'contain' }}
-                          onError={(e) => { e.target.style.display = 'none'; }}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-            <div className="form-actions">
-              <button type="button" onClick={() => setSelectedAnnouncement(null)} className="btn btn-secondary">
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
+        <EventDetailModal
+          item={{ ...selectedAnnouncement, type: 'announcement' }}
+          onClose={() => setSelectedAnnouncement(null)}
+          onSelectMedia={setActiveMedia}
+          formatDate={formatDate}
+          t={t}
+        />
       )}
 
       {/* Lightbox Media Viewer */}

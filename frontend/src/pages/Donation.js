@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
-import { TEMPLE_INFO, BANK_DETAILS } from '../config/templeConfig';
+import { SearchIcon, ClockIcon, ArrowRightIcon } from '../components/Icons';
+import { TEMPLE_INFO, BANK_DETAILS, SEVA_CATEGORIES, SEVA_CATALOG } from '../config/templeConfig';
 
 function Donation() {
   const navigate = useNavigate();
@@ -15,14 +16,64 @@ function Donation() {
     purpose: 'General Donation',
     paymentMethod: 'UPI Payment'
   });
+  const [selectedSevaId, setSelectedSevaId] = useState(null);
+  const [sevaSearch, setSevaSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [sortOrder, setSortOrder] = useState('default'); // 'default' | 'amount-asc' | 'amount-desc'
   const [error, setError] = useState('');
 
   const presetAmounts = ['501', '1001', '2501', '5001', '10001'];
 
+  const handleSelectSeva = (seva) => {
+    if (error) setError('');
+    setSelectedSevaId(seva.id);
+    setFormData((prev) => ({
+      ...prev,
+      purpose: seva.purpose,
+      amount: String(seva.amount),
+    }));
+    const nameInput = document.getElementById('donor-name');
+    if (nameInput) {
+      nameInput.focus();
+    }
+  };
+
+  const filteredGroupedSevas = useMemo(() => {
+    const q = sevaSearch.trim().toLowerCase();
+    let list = SEVA_CATALOG.filter((seva) => {
+      if (selectedCategory !== 'All' && seva.category !== selectedCategory) return false;
+      if (!q) return true;
+      return (
+        seva.name.toLowerCase().includes(q) ||
+        seva.nameKannada.toLowerCase().includes(q) ||
+        seva.description.toLowerCase().includes(q) ||
+        seva.schedule.toLowerCase().includes(q)
+      );
+    });
+
+    if (sortOrder === 'amount-asc') {
+      list = [...list].sort((a, b) => a.amount - b.amount);
+    } else if (sortOrder === 'amount-desc') {
+      list = [...list].sort((a, b) => b.amount - a.amount);
+    }
+
+    if (sortOrder !== 'default') {
+      return [{ category: selectedCategory === 'All' ? 'Matching Sevas' : selectedCategory, items: list }];
+    }
+
+    return SEVA_CATEGORIES
+      .filter((cat) => selectedCategory === 'All' || selectedCategory === cat)
+      .map((cat) => ({
+        category: cat,
+        items: list.filter((item) => item.category === cat),
+      }))
+      .filter((group) => group.items.length > 0);
+  }, [sevaSearch, selectedCategory, sortOrder]);
+
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     if (error) setError('');
-    
+
     if (name === 'amount') {
       const numValue = value.replace(/[^0-9.]/g, '');
       setFormData(prev => ({ ...prev, [name]: numValue }));
@@ -73,7 +124,7 @@ function Donation() {
   return (
     <div>
       <Header />
-      
+
       <main id="main-content" className="container" role="main">
         <section className="section" aria-labelledby="donation-page-heading">
           <div className="section-header">
@@ -83,44 +134,140 @@ function Donation() {
             </div>
           </div>
 
-          <div className="grid grid-2">
-            {/* Left Column: Information Card */}
-            <article className="card" aria-label="Seva and Donation Information">
-              <header className="card-header">
-                <h2 className="card-title">Sacred Seva Opportunities</h2>
-              </header>
-              <div className="card-content">
-                <p style={{ lineHeight: '1.8' }}>
-                  Devotees can offer their sincere contributions and participate in sacred sevas remotely. All offerings directly support the traditional temple operations, Vedic rituals, educational scholarships, and daily Annadanam.
+          <div className="seva-page-layout">
+            {/* Left Column: Categorized Traditional Seva List */}
+            <section className="seva-directory-section" aria-label="Sacred Seva Directory">
+              <div className="seva-directory-intro">
+                <h2 className="seva-directory-heading">Sacred Seva List / ಪೂಜಾ ಮತ್ತು ಸೇವಾ ವಿವರಗಳು</h2>
+                <p className="seva-directory-prose">
+                  Browse official Mutt sevas by category. Select any seva below to pre-fill your offering details in the contribution form, or enter a custom contribution amount directly.
                 </p>
-                
-                <div style={{ marginTop: 'var(--spacing-lg)' }}>
-                  <h3 style={{ fontSize: '1.1rem', color: 'var(--primary)', marginBottom: 'var(--spacing-sm)' }}>
-                    How Your Seva Contribution Helps:
-                  </h3>
-                  <ul style={{ paddingLeft: '1.25rem', lineHeight: '2', color: 'var(--text-secondary)' }}>
-                    <li><strong>Nitya Pooja &amp; Archana:</strong> Daily Vedic worship and special Friday Alankara.</li>
-                    <li><strong>Annadanam Seva:</strong> Providing sacred prasadam to pilgrims and devotees.</li>
-                    <li><strong>Veda Pathashala:</strong> Nurturing student scholars in ancient Vedic traditions.</li>
-                    <li><strong>Temple Maintenance:</strong> Upkeep, sacred pond care, and campus restoration.</li>
-                    <li><strong>Community Welfare:</strong> Charitable and medical support to the needy.</li>
-                  </ul>
+              </div>
+
+              {/* Search, Category Filter & Sort Bar */}
+              <div className="seva-toolbar">
+                <div className="seva-search-box">
+                  <SearchIcon size={17} className="seva-search-icon" />
+                  <label htmlFor="seva-search-input" className="sr-only">Search Sevas</label>
+                  <input
+                    id="seva-search-input"
+                    type="text"
+                    value={sevaSearch}
+                    onChange={(e) => setSevaSearch(e.target.value)}
+                    placeholder="Search sevas by name or offering..."
+                    className="form-input seva-search-input"
+                  />
                 </div>
 
-                <div style={{ marginTop: 'var(--spacing-lg)', padding: 'var(--spacing-md)', background: 'var(--primary-subtle)', borderRadius: 'var(--radius-sm)', borderLeft: '4px solid var(--primary)' }}>
-                  <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--primary-dark)', fontWeight: 500 }}>
-                    Official receipts are instantly generated upon submission and can be downloaded immediately for your records.
-                  </p>
+                <div className="seva-sort-wrap">
+                  <label htmlFor="seva-sort-select" className="sr-only">Sort Sevas</label>
+                  <select
+                    id="seva-sort-select"
+                    value={sortOrder}
+                    onChange={(e) => setSortOrder(e.target.value)}
+                    className="form-select seva-sort-select"
+                    aria-label="Sort sevas"
+                  >
+                    <option value="default">Grouped by Category</option>
+                    <option value="amount-asc">Amount: Low to High</option>
+                    <option value="amount-desc">Amount: High to Low</option>
+                  </select>
                 </div>
               </div>
-            </article>
 
-            {/* Right Column: Donation Form */}
-            <article className="card" aria-label="Donation submission form">
-              <header className="card-header">
-                <h2 className="card-title">Devotee Contribution Form</h2>
-              </header>
-              <div className="card-content">
+              <div className="seva-category-tabs" role="tablist" aria-label="Seva categories">
+                {['All', ...SEVA_CATEGORIES].map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="tab"
+                    aria-selected={selectedCategory === cat}
+                    className={`feed-tab-btn ${selectedCategory === cat ? 'active' : ''}`}
+                    onClick={() => setSelectedCategory(cat)}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+
+              {/* Grouped Editorial Seva Rows */}
+              {filteredGroupedSevas.length > 0 ? (
+                filteredGroupedSevas.map((group) => (
+                  <div key={group.category} className="seva-category-group">
+                    <h3 className="seva-category-title">{group.category}</h3>
+                    <ul className="seva-list">
+                      {group.items.map((seva) => {
+                        const isSelected = selectedSevaId === seva.id;
+                        return (
+                          <li
+                            key={seva.id}
+                            className={`seva-list-row ${isSelected ? 'is-selected' : ''}`}
+                          >
+                            <div className="seva-row-info">
+                              <div className="seva-row-header">
+                                <h4 className="seva-row-name">{seva.name}</h4>
+                                <span className="seva-row-kannada">{seva.nameKannada}</span>
+                              </div>
+                              <p className="seva-row-desc">{seva.description}</p>
+                              <div className="seva-row-meta">
+                                <span className="seva-meta-chip">
+                                  <ClockIcon size={13} />
+                                  <span>{seva.schedule}</span>
+                                </span>
+                                <span className="seva-meta-purpose">{seva.purpose}</span>
+                              </div>
+                            </div>
+
+                            <div className="seva-row-actions">
+                              <div className="seva-row-amount">
+                                ₹{seva.amount.toLocaleString('en-IN')}
+                              </div>
+                              <button
+                                type="button"
+                                className={`btn btn-sm seva-book-btn ${isSelected ? 'btn-primary' : 'btn-secondary'}`}
+                                onClick={() => handleSelectSeva(seva)}
+                              >
+                                <span>{isSelected ? 'Selected ✓' : 'Select Seva'}</span>
+                                {!isSelected && <ArrowRightIcon size={14} />}
+                              </button>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))
+              ) : (
+                <div className="editorial-empty-state">
+                  <p>No sevas match "{sevaSearch}".</p>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => {
+                      setSevaSearch('');
+                      setSelectedCategory('All');
+                    }}
+                    style={{ marginTop: 'var(--spacing-sm)' }}
+                  >
+                    Reset Filters
+                  </button>
+                </div>
+              )}
+
+              <div className="seva-receipt-note">
+                <p>
+                  Official E-Receipts are generated immediately upon confirmation and fit standard A4 / A5 print layouts for your records.
+                </p>
+              </div>
+            </section>
+
+            {/* Right Column: Sticky Donation Form */}
+            <aside className="seva-form-panel" aria-label="Donation submission form">
+              <div className="card">
+                <header className="card-header">
+                  <h2 className="card-title">Devotee Contribution Form</h2>
+                </header>
+                <div className="card-content">
                 {error && (
                   <div className="message error" role="alert" aria-live="assertive">
                     <span>{error}</span>
@@ -130,7 +277,7 @@ function Donation() {
                 <form onSubmit={handleSubmit} className="donation-form">
                   <fieldset style={{ border: 'none', padding: 0, margin: '0 0 var(--spacing-md) 0' }}>
                     <legend className="sr-only">Personal and Contact Details</legend>
-                    
+
                     <div className="form-group">
                       <label htmlFor="donor-name" className="form-label">
                         Full Name / ಭಕ್ತರ ಹೆಸರು <span className="required-indicator" aria-hidden="true">*</span>
@@ -274,7 +421,6 @@ function Donation() {
                         >
                           <option value="UPI Payment">UPI (GPay / PhonePe / Paytm)</option>
                           <option value="Online Transfer">Net Banking / NEFT / IMPS</option>
-                          <option value="Bank Transfer">Direct Bank Deposit</option>
                           <option value="Cheque">Cheque / Demand Draft</option>
                           <option value="Cash">Cash at Mutt Office</option>
                         </select>
@@ -282,8 +428,8 @@ function Donation() {
                     </div>
 
                     <div className="form-actions" style={{ justifyContent: 'flex-start' }}>
-                      <button 
-                        type="submit" 
+                      <button
+                        type="submit"
                         className="btn btn-primary btn-lg"
                       >
                         Proceed to Payment →
@@ -292,58 +438,51 @@ function Donation() {
                   </fieldset>
                 </form>
               </div>
-            </article>
+            </div>
+            </aside>
           </div>
         </section>
 
-        {/* Bank & UPI Account Details Section */}
+        {/* Bank & UPI Account Details Section (Structured Info Strip) */}
         <section className="section" aria-labelledby="bank-details-heading">
           <div className="section-header">
             <div>
               <h2 id="bank-details-heading" className="section-title">Official Bank &amp; UPI Accounts</h2>
-              <p className="section-subtitle">Direct transfer information for devotees</p>
+              <p className="section-subtitle">Direct transfer information and office assistance for devotees</p>
             </div>
           </div>
-          
-          <div className="grid grid-3">
-            <article className="card">
-              <header className="card-header">
-                <span className="badge badge-primary" style={{ display: 'inline-block', marginBottom: '8px', alignSelf: 'flex-start' }}>Direct Deposit</span>
-                <h3 className="card-title">Bank Account Details</h3>
-              </header>
-              <div className="card-content" style={{ fontSize: '0.9rem', lineHeight: '1.8' }}>
-                <p><strong>Account:</strong> {BANK_DETAILS.accountName}</p>
-                <p><strong>A/C No:</strong> {BANK_DETAILS.accountNumber}</p>
-                <p><strong>IFSC:</strong> {BANK_DETAILS.ifsc}</p>
-                <p><strong>Bank:</strong> {BANK_DETAILS.bankName}</p>
-                <p><strong>Branch:</strong> {BANK_DETAILS.branch}</p>
-              </div>
-            </article>
 
-            <article className="card">
-              <header className="card-header">
-                <span className="badge badge-primary" style={{ display: 'inline-block', marginBottom: '8px', alignSelf: 'flex-start' }}>Digital UPI</span>
-                <h3 className="card-title">UPI Details</h3>
-              </header>
-              <div className="card-content" style={{ fontSize: '0.9rem', lineHeight: '1.8' }}>
-                <p><strong>Account Name:</strong> {BANK_DETAILS.accountName}</p>
-                <p><strong>Accepted Apps:</strong> {BANK_DETAILS.acceptedModes}</p>
-                <p><strong>Instant Confirmation:</strong> Attach transfer UTR reference in the form above.</p>
-              </div>
-            </article>
+          <div className="bank-info-strip">
+            <div className="bank-info-col">
+              <span className="editorial-program-schedule">Direct Deposit</span>
+              <h3 className="bank-col-heading">Bank Account Details</h3>
+              <dl className="bank-dl">
+                <div><dt>Account Name</dt><dd>{BANK_DETAILS.accountName}</dd></div>
+                <div><dt>A/C Number</dt><dd>{BANK_DETAILS.accountNumber}</dd></div>
+                <div><dt>IFSC Code</dt><dd>{BANK_DETAILS.ifsc}</dd></div>
+                <div><dt>Bank &amp; Branch</dt><dd>{BANK_DETAILS.bankName} — {BANK_DETAILS.branch}</dd></div>
+              </dl>
+            </div>
 
-            <article className="card">
-              <header className="card-header">
-                <span className="badge badge-primary" style={{ display: 'inline-block', marginBottom: '8px', alignSelf: 'flex-start' }}>Office Desk</span>
-                <h3 className="card-title">Seva Assistance</h3>
-              </header>
-              <div className="card-content" style={{ fontSize: '0.9rem', lineHeight: '1.8' }}>
-                <p><strong>Phone:</strong> {TEMPLE_INFO.phone}</p>
-                <p><strong>WhatsApp:</strong> {TEMPLE_INFO.whatsapp}</p>
-                <p><strong>Email:</strong> {TEMPLE_INFO.donationEmail}</p>
-                <p><strong>Office Hours:</strong> {TEMPLE_INFO.officeHours}</p>
-              </div>
-            </article>
+            <div className="bank-info-col">
+              <span className="editorial-program-schedule">Digital UPI</span>
+              <h3 className="bank-col-heading">UPI Transfer Details</h3>
+              <dl className="bank-dl">
+                <div><dt>Beneficiary</dt><dd>{BANK_DETAILS.accountName}</dd></div>
+                <div><dt>Accepted Apps</dt><dd>{BANK_DETAILS.acceptedModes}</dd></div>
+                <div><dt>Confirmation</dt><dd>Proceed to the payment step to scan the official QR and save your UTR reference.</dd></div>
+              </dl>
+            </div>
+
+            <div className="bank-info-col">
+              <span className="editorial-program-schedule">Office Desk</span>
+              <h3 className="bank-col-heading">Seva Assistance</h3>
+              <dl className="bank-dl">
+                <div><dt>Phone / WhatsApp</dt><dd>{TEMPLE_INFO.phone}</dd></div>
+                <div><dt>Email</dt><dd>{TEMPLE_INFO.donationEmail}</dd></div>
+                <div><dt>Office Hours</dt><dd>{TEMPLE_INFO.officeHours}</dd></div>
+              </dl>
+            </div>
           </div>
         </section>
       </main>

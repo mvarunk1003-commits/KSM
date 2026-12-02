@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS activities (
     date VARCHAR(50),
     from_date VARCHAR(50),
     to_date VARCHAR(50),
+    timings VARCHAR(255),
+    venue VARCHAR(255),
     description TEXT,
     images JSONB DEFAULT '[]'::jsonb,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
@@ -37,6 +39,11 @@ CREATE TABLE IF NOT EXISTS announcements (
     date VARCHAR(50),
     from_date VARCHAR(50),
     to_date VARCHAR(50),
+    timings VARCHAR(255),
+    venue VARCHAR(255),
+    priority VARCHAR(20) DEFAULT 'General',
+    is_pinned BOOLEAN DEFAULT FALSE,
+    is_published BOOLEAN DEFAULT TRUE,
     description TEXT,
     images JSONB DEFAULT '[]'::jsonb,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP

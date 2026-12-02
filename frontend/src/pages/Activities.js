@@ -1,12 +1,15 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import MediaModal from '../components/MediaModal';
-import { getImageUrl, isPdfFile, openMediaInNewTab } from '../utils/imageUtils';
+import EventDetailModal from '../components/EventDetailModal';
+import { getImageUrl, isPdfFile } from '../utils/imageUtils';
 import API_BASE from '../config/api';
 import { useLanguage } from '../context/LanguageContext';
 
 function Activities() {
+  const navigate = useNavigate();
   const { currentLanguage, t } = useLanguage();
   const [activities, setActivities] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -38,7 +41,8 @@ function Activities() {
   const formatDate = (dateString) => {
     if (!dateString) return '';
     try {
-      return new Date(dateString).toLocaleDateString('en-IN', {
+      const localeMap = { kn: 'kn-IN', te: 'te-IN', sa: 'hi-IN', en: 'en-IN' };
+      return new Date(dateString).toLocaleDateString(localeMap[currentLanguage] || 'en-IN', {
         year: 'numeric',
         month: 'long',
         day: 'numeric'
@@ -51,17 +55,6 @@ function Activities() {
   useEffect(() => {
     fetchActivities();
   }, [fetchActivities]);
-
-  // Modal keyboard handling
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && selectedActivity) {
-        setSelectedActivity(null);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedActivity]);
 
   // Filtered activities based on search
   const filteredActivities = useMemo(() => {
@@ -231,105 +224,17 @@ function Activities() {
 
       {/* Activity Details Modal */}
       {selectedActivity && (
-        <div 
-          className="modal-overlay" 
-          onClick={() => setSelectedActivity(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="activity-modal-title"
-        >
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <button 
-              type="button" 
-              className="modal-close-btn" 
-              onClick={() => setSelectedActivity(null)}
-              aria-label="Close dialog"
-            >
-              &times;
-            </button>
-            <div className="modal-header">
-              <h2 id="activity-modal-title">{selectedActivity.title}</h2>
-              {(selectedActivity.date || selectedActivity.fromDate) && (
-                <time dateTime={selectedActivity.fromDate || selectedActivity.date} className="date" style={{ color: 'var(--text-muted)' }}>
-                  {formatDate(selectedActivity.date || selectedActivity.fromDate)}
-                </time>
-              )}
-            </div>
-            <div className="modal-content" style={{ marginTop: 'var(--spacing-md)' }}>
-              <p style={{ fontSize: '1rem', lineHeight: '1.7' }}>{selectedActivity.description}</p>
-              
-              {selectedActivity.fromDate && selectedActivity.toDate && (
-                <div className="activity-dates" style={{ margin: 'var(--spacing-md) 0', padding: 'var(--spacing-sm)', background: 'var(--bg-secondary)', borderRadius: 'var(--radius-sm)' }}>
-                  <p style={{ margin: '4px 0' }}><strong>From Date:</strong> {formatDate(selectedActivity.fromDate)}</p>
-                  <p style={{ margin: '4px 0' }}><strong>To Date:</strong> {formatDate(selectedActivity.toDate)}</p>
-                </div>
-              )}
-
-              {selectedActivity.images && selectedActivity.images.length > 0 && (
-                <div className="modal-images" style={{ marginTop: 'var(--spacing-lg)' }}>
-                  <h4 style={{ marginBottom: 'var(--spacing-sm)' }}>Media &amp; Documents</h4>
-                  {selectedActivity.images.map((img, idx) => {
-                    const isPdf = isPdfFile(img);
-                    if (isPdf) {
-                      return (
-                        <div 
-                          key={idx} 
-                          className="modal-pdf-card"
-                          onClick={() => setActiveMedia({ media: img, title: selectedActivity.title })}
-                          role="button"
-                          tabIndex="0"
-                          style={{ cursor: 'pointer' }}
-                        >
-                          <div className="modal-pdf-info">
-                            <span className="modal-pdf-badge" aria-hidden="true">PDF</span>
-                            <div>
-                              <div className="modal-pdf-name">{img.split('/').pop()}</div>
-                              <div className="modal-pdf-sub">PDF Document &bull; Click to view inside reader</div>
-                            </div>
-                          </div>
-                          <button 
-                            type="button" 
-                            className="btn btn-sm btn-primary"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openMediaInNewTab(img);
-                            }}
-                          >
-                            Open PDF
-                          </button>
-                        </div>
-                      );
-                    }
-                    return (
-                      <div 
-                        key={idx} 
-                        className="modal-image-card"
-                        onClick={() => setActiveMedia({ media: img, title: selectedActivity.title })}
-                        title="Click to view full image"
-                        role="button"
-                        tabIndex="0"
-                        style={{ cursor: 'pointer', marginBottom: 'var(--spacing-sm)' }}
-                      >
-                        <img 
-                          src={getImageUrl(img)} 
-                          alt={`Activity detail ${idx + 1}`}
-                          className="modal-image"
-                          style={{ borderRadius: 'var(--radius-sm)', maxHeight: '250px', objectFit: 'contain' }}
-                          onError={(e) => { e.target.style.display = 'none'; }}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-            <div className="form-actions">
-              <button type="button" onClick={() => setSelectedActivity(null)} className="btn btn-secondary">
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
+        <EventDetailModal
+          item={{ ...selectedActivity, type: 'activity' }}
+          onClose={() => setSelectedActivity(null)}
+          onSelectMedia={setActiveMedia}
+          onParticipate={() => {
+            setSelectedActivity(null);
+            navigate('/donation');
+          }}
+          formatDate={formatDate}
+          t={t}
+        />
       )}
 
       {/* Lightbox Media Viewer */}

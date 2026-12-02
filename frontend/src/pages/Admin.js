@@ -34,8 +34,8 @@ export default function Admin() {
   const [settings, setSettings] = useState({});
 
   // Form states
-  const [activityForm, setActivityForm] = useState({ title: '', fromDate: '', toDate: '', description: '', images: [] });
-  const [announcementForm, setAnnouncementForm] = useState({ title: '', fromDate: '', toDate: '', description: '', images: [] });
+  const [activityForm, setActivityForm] = useState({ title: '', fromDate: '', toDate: '', timings: '', venue: '', description: '', images: [] });
+  const [announcementForm, setAnnouncementForm] = useState({ title: '', fromDate: '', toDate: '', timings: '', venue: '', priority: 'General', isPinned: false, isPublished: true, description: '', images: [] });
   const [bannerForm, setBannerForm] = useState({ title: '', description: '', images: [] });
   const [incomeForm, setIncomeForm] = useState({ title: '', amount: '', category: 'Donation', date: '', description: '', receipt: null });
   const [expenseForm, setExpenseForm] = useState({ title: '', amount: '', category: 'Maintenance', date: '', description: '', receipt: null });
@@ -403,15 +403,55 @@ export default function Admin() {
     }
   };
 
+  const handleQuickToggleAnnouncement = async (item, patch, successMsg) => {
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_BASE}/announcements/${item.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch)
+      });
+      if (response.ok) {
+        showMessage('success', successMsg);
+        loadAllData();
+      } else {
+        showMessage('error', 'Failed to update notice');
+      }
+    } catch (err) {
+      showMessage('error', 'Failed to update notice');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const openModal = (type, item = null) => {
     setModalType(type);
     setEditingItem(item);
     setShowModal(true);
     
     if (type === 'activity') {
-      setActivityForm(item ? { ...item, images: [] } : { title: '', fromDate: '', toDate: '', description: '', images: [] });
+      setActivityForm(item ? { ...item, timings: item.timings || '', venue: item.venue || '', images: [] } : { title: '', fromDate: '', toDate: '', timings: '', venue: '', description: '', images: [] });
     } else if (type === 'announcement') {
-      setAnnouncementForm(item ? { ...item, images: [] } : { title: '', fromDate: '', toDate: '', description: '', images: [] });
+      setAnnouncementForm(item ? {
+        ...item,
+        timings: item.timings || '',
+        venue: item.venue || '',
+        priority: item.priority || 'General',
+        isPinned: Boolean(item.isPinned),
+        isPublished: item.isPublished !== false,
+        images: []
+      } : {
+        title: '',
+        fromDate: '',
+        toDate: '',
+        timings: '',
+        venue: '',
+        priority: 'General',
+        isPinned: false,
+        isPublished: true,
+        description: '',
+        images: []
+      });
     } else if (type === 'banner') {
       setBannerForm(item ? { ...item, images: [] } : { title: '', description: '', images: [] });
     } else if (type === 'income') {
@@ -1501,6 +1541,16 @@ export default function Admin() {
                     <input id="act-to" type="date" value={activityForm.toDate} onChange={(e) => setActivityForm({...activityForm, toDate: e.target.value})} className="form-input" />
                   </div>
                 </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label htmlFor="act-timings" className="form-label">Timings (Optional)</label>
+                    <input id="act-timings" type="text" placeholder="e.g. 9:00 AM – 12:30 PM" value={activityForm.timings || ''} onChange={(e) => setActivityForm({...activityForm, timings: e.target.value})} className="form-input" />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="act-venue" className="form-label">Venue / Mandapa (Optional)</label>
+                    <input id="act-venue" type="text" placeholder="e.g. Pravachana Mandira, Kolar Srimath" value={activityForm.venue || ''} onChange={(e) => setActivityForm({...activityForm, venue: e.target.value})} className="form-input" />
+                  </div>
+                </div>
                 <div className="form-group">
                   <label htmlFor="act-desc" className="form-label">Description <span className="required-indicator">*</span></label>
                   <textarea id="act-desc" value={activityForm.description} onChange={(e) => setActivityForm({...activityForm, description: e.target.value})} className="form-textarea" rows="4" required />
@@ -1534,6 +1584,36 @@ export default function Admin() {
                   <div className="form-group">
                     <label htmlFor="ann-to" className="form-label">Expiry / Valid Until Date</label>
                     <input id="ann-to" type="date" value={announcementForm.toDate} onChange={(e) => setAnnouncementForm({...announcementForm, toDate: e.target.value})} className="form-input" />
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label htmlFor="ann-priority" className="form-label">Notice Priority</label>
+                    <select id="ann-priority" value={announcementForm.priority || 'General'} onChange={(e) => setAnnouncementForm({...announcementForm, priority: e.target.value})} className="form-select">
+                      <option value="General">General</option>
+                      <option value="Important">Important</option>
+                      <option value="Urgent">Urgent</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="ann-timings" className="form-label">Timings (Optional)</label>
+                    <input id="ann-timings" type="text" placeholder="e.g. 6:00 PM – 8:00 PM" value={announcementForm.timings || ''} onChange={(e) => setAnnouncementForm({...announcementForm, timings: e.target.value})} className="form-input" />
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label htmlFor="ann-venue" className="form-label">Venue (Optional)</label>
+                    <input id="ann-venue" type="text" placeholder="e.g. Main Sanctum / Kolar Srimath" value={announcementForm.venue || ''} onChange={(e) => setAnnouncementForm({...announcementForm, venue: e.target.value})} className="form-input" />
+                  </div>
+                  <div className="form-group" style={{ justifyContent: 'flex-end' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', padding: '6px 0' }}>
+                      <input type="checkbox" checked={Boolean(announcementForm.isPinned)} onChange={(e) => setAnnouncementForm({...announcementForm, isPinned: e.target.checked})} style={{ width: '18px', height: '18px', accentColor: 'var(--primary)' }} />
+                      Pin to Important Notices Panel
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', padding: '4px 0' }}>
+                      <input type="checkbox" checked={announcementForm.isPublished !== false} onChange={(e) => setAnnouncementForm({...announcementForm, isPublished: e.target.checked})} style={{ width: '18px', height: '18px', accentColor: 'var(--primary)' }} />
+                      Published (Visible on Website)
+                    </label>
                   </div>
                 </div>
                 <div className="form-group">
@@ -2137,6 +2217,61 @@ export default function Admin() {
               </div>
               {renderDataTable(announcements, 'announcement', [
                 { key: 'title', label: 'Title' },
+                {
+                  key: 'priority',
+                  label: 'Priority',
+                  render: (val, item) => {
+                    const p = (val || 'General').toLowerCase();
+                    const badgeClass = p === 'urgent' ? 'badge-danger' : p === 'important' ? 'badge-warning' : 'badge-info';
+                    return (
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                        <span className={`badge ${badgeClass}`}>{val || 'General'}</span>
+                        {item.isPinned && <span className="badge badge-primary">Pinned</span>}
+                      </div>
+                    );
+                  }
+                },
+                {
+                  key: 'isPublished',
+                  label: 'Visibility',
+                  render: (val, item) => {
+                    const published = val !== false;
+                    return (
+                      <div className="erp-action-group">
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${published ? 'btn-success' : 'btn-secondary'}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleQuickToggleAnnouncement(
+                              item,
+                              { isPublished: !published },
+                              published ? 'Notice unpublished from public view' : 'Notice published to website'
+                            );
+                          }}
+                          title={published ? 'Click to unpublish' : 'Click to publish'}
+                        >
+                          {published ? 'Published' : 'Draft'}
+                        </button>
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${item.isPinned ? 'btn-primary' : 'btn-outline'}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleQuickToggleAnnouncement(
+                              item,
+                              { isPinned: !item.isPinned },
+                              item.isPinned ? 'Notice unpinned' : 'Notice pinned to Important Notices'
+                            );
+                          }}
+                          title={item.isPinned ? 'Unpin notice' : 'Pin to Important Notices'}
+                        >
+                          {item.isPinned ? 'Pinned' : 'Pin'}
+                        </button>
+                      </div>
+                    );
+                  }
+                },
                 { key: 'fromDate', label: 'Effective Date' },
                 { key: 'toDate', label: 'Expires', render: (val) => val || 'Ongoing' },
                 { 
@@ -2151,8 +2286,7 @@ export default function Admin() {
                       View File ({value.length})
                     </button>
                   ) : '-' 
-                },
-                { key: 'description', label: 'Summary', render: (val) => val ? (val.length > 40 ? val.substring(0, 40) + '...' : val) : '-' }
+                }
               ])}
             </div>
           )}

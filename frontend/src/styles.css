@@ -2539,11 +2539,18 @@ tr.selected-row td {
 }
 
 /* Sacred Programs Grid */
+.programs-intro-text {
+  font-size: 0.98rem;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  margin-bottom: var(--spacing-md);
+}
+
 .sacred-programs-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--spacing-md);
-  margin: var(--spacing-xl) 0;
+  margin: var(--spacing-md) 0 var(--spacing-xl);
 }
 
 @media (max-width: 860px) {
@@ -2635,25 +2642,39 @@ tr.selected-row td {
   margin: var(--spacing-xl) 0;
 }
 
+.vision-text-block {
+  width: 100%;
+}
+
 .vision-text-block h3 {
   font-family: var(--font-heading);
   color: var(--primary);
   font-size: 1.2rem;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 
 .vision-text-block p {
   color: var(--text-secondary);
-  font-size: 0.925rem;
-  line-height: 1.6;
+  font-size: 0.95rem;
+  line-height: 1.65;
   margin: 0;
-  max-width: 650px;
+}
+
+.vision-lead-text {
+  margin-bottom: var(--spacing-sm) !important;
+  font-weight: 500;
+  color: var(--text-primary) !important;
+}
+
+.vision-closing-text {
+  margin-top: var(--spacing-md) !important;
 }
 
 .vision-badges-group {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
+  margin: var(--spacing-xs) 0;
 }
 
 .vision-pill {
@@ -2661,10 +2682,27 @@ tr.selected-row td {
   border: 1px solid rgba(212, 175, 55, 0.35);
   padding: 6px 14px;
   border-radius: var(--radius-full);
-  font-size: 0.825rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: var(--primary);
   box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+[data-theme="dark"] .sacred-vision-card {
+  background: linear-gradient(135deg, #23170E 0%, #2C1C11 100%);
+  border-color: rgba(212, 175, 55, 0.35);
+}
+
+[data-theme="dark"] .vision-pill {
+  background: #1C120A;
+  color: #F5D77A;
+  border-color: rgba(212, 175, 55, 0.4);
+}
+
+[data-theme="dark"] .program-schedule-badge {
+  background: rgba(212, 175, 55, 0.14);
+  color: #F5D77A;
+  border-color: rgba(212, 175, 55, 0.35);
 }
 
 /* Seva Callout Banner */

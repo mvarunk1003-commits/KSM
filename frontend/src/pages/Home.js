@@ -287,6 +287,206 @@ function Home() {
           <span className="divider-line"></span>
         </div>
 
+        {/* Redesigned Sacred Heritage & Lineage Section */}
+        <section className="section section-heritage" aria-labelledby="welcome-heading">
+          <div className="section-header">
+            <div>
+              <h2 id="welcome-heading" className="section-title">
+                {t('heritageTitle')}
+              </h2>
+              <p className="section-subtitle">
+                {t('heritageSubtitle')}
+              </p>
+            </div>
+          </div>
+
+          {/* Lead Introduction Banner */}
+          <div className="heritage-hero-banner">
+            <p className="heritage-lead-text">
+              {t('heritageIntro')}
+            </p>
+
+            {/* Chronological Milestone Timeline */}
+            <h3 style={{ fontFamily: 'var(--font-heading)', color: 'var(--primary)', marginBottom: 'var(--spacing-sm)', fontSize: '1.15rem' }}>
+              {t('milestonesHeading')}
+            </h3>
+            <div className="heritage-timeline">
+              <div className="timeline-card">
+                <span className="timeline-year-badge">1928</span>
+                <h4 className="timeline-card-title">{t('m1928Title')}</h4>
+                <p className="timeline-card-desc">
+                  {t('m1928Desc')}
+                </p>
+              </div>
+
+              <div className="timeline-card">
+                <span className="timeline-year-badge">1930</span>
+                <h4 className="timeline-card-title">{t('m1930Title')}</h4>
+                <p className="timeline-card-desc">
+                  {t('m1930Desc')}
+                </p>
+              </div>
+
+              <div className="timeline-card">
+                <span className="timeline-year-badge">1965</span>
+                <h4 className="timeline-card-title">{t('m1965Title')}</h4>
+                <p className="timeline-card-desc">
+                  {t('m1965Desc')}
+                </p>
+              </div>
+
+              <div className="timeline-card">
+                <span className="timeline-year-badge">2019</span>
+                <h4 className="timeline-card-title">{t('m2019Title')}</h4>
+                <p className="timeline-card-desc">
+                  {t('m2019Desc')}
+                </p>
+              </div>
+
+              <div className="timeline-card">
+                <span className="timeline-year-badge current">
+                  {currentLanguage === 'kn' ? 'ಪ್ರಸ್ತುತ' : currentLanguage === 'sa' ? 'साम्प्रतम्' : currentLanguage === 'te' ? 'ప్రస్తుతం' : 'Present'}
+                </span>
+                <h4 className="timeline-card-title">{t('mPresentTitle')}</h4>
+                <p className="timeline-card-desc">
+                  {t('mPresentDesc')}
+                </p>
+              </div>
+            </div>
+
+            {/* Activities at the Srimath */}
+            <h3 style={{ fontFamily: 'var(--font-heading)', color: 'var(--primary)', marginTop: 'var(--spacing-xl)', marginBottom: 'var(--spacing-xs)', fontSize: '1.15rem' }}>
+              {t('programsHeading')}
+            </h3>
+            <p className="programs-intro-text">
+              {t('programsIntro')}
+            </p>
+            <div className="sacred-programs-grid">
+              <div className="sacred-program-card">
+                <div className="program-header">
+                  <div className="program-icon-title">
+                    <span className="program-emoji" aria-hidden="true">📖</span>
+                    <h4 className="program-name">{t('discoursesTitle')}</h4>
+                  </div>
+                  <span className="program-schedule-badge">{t('discoursesSchedule')}</span>
+                </div>
+                <p className="program-desc">
+                  {t('discoursesDesc')}
+                </p>
+              </div>
+
+              <div className="sacred-program-card">
+                <div className="program-header">
+                  <div className="program-icon-title">
+                    <span className="program-emoji" aria-hidden="true">📿</span>
+                    <h4 className="program-name">{t('stotraTitle')}</h4>
+                  </div>
+                  <span className="program-schedule-badge">{t('stotraSchedule')}</span>
+                </div>
+                <p className="program-desc">
+                  {t('stotraDesc')}
+                </p>
+              </div>
+
+              <div className="sacred-program-card">
+                <div className="program-header">
+                  <div className="program-icon-title">
+                    <span className="program-emoji" aria-hidden="true">✍️</span>
+                    <h4 className="program-name">{t('sanskritTitle')}</h4>
+                  </div>
+                  <span className="program-schedule-badge">{t('sanskritSchedule')}</span>
+                </div>
+                <p className="program-desc">
+                  {t('sanskritDesc')}
+                </p>
+              </div>
+            </div>
+
+            {/* Vision of the Srimath */}
+            <div className="sacred-vision-card">
+              <div className="vision-text-block">
+                <h3>{t('visionTitle')}</h3>
+                <p className="vision-lead-text">{t('visionLead')}</p>
+                <div className="vision-badges-group">
+                  <span className="vision-pill">{t('vLearning')}</span>
+                  <span className="vision-pill">{t('vSanskrit')}</span>
+                  <span className="vision-pill">{t('vCulture')}</span>
+                </div>
+                <p className="vision-closing-text">{t('visionDesc')}</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 4 Sacred Heritage Pillars */}
+        <section aria-label="Core Pillars of the Mutt" className="section section-pillars">
+          <div className="grid grid-4">
+            <article className="pillar-card">
+              <div className="pillar-num">01</div>
+              <h3 className="pillar-title">{t('p1Title')}</h3>
+              <p className="pillar-desc">
+                {t('p1Desc')}
+              </p>
+            </article>
+
+            <article className="pillar-card">
+              <div className="pillar-num">02</div>
+              <h3 className="pillar-title">{t('p2Title')}</h3>
+              <p className="pillar-desc">
+                {t('p2Desc')}
+              </p>
+            </article>
+
+            <article className="pillar-card">
+              <div className="pillar-num">03</div>
+              <h3 className="pillar-title">{t('p3Title')}</h3>
+              <p className="pillar-desc">
+                {t('p3Desc')}
+              </p>
+            </article>
+
+            <article className="pillar-card">
+              <div className="pillar-num">04</div>
+              <h3 className="pillar-title">{t('p4Title')}</h3>
+              <p className="pillar-desc">
+                {t('p4Desc')}
+              </p>
+            </article>
+          </div>
+        </section>
+
+        {/* Devotee E-Seva & Donation Callout Banner */}
+        <section aria-label="Devotee E-Seva Portal" className="seva-callout-banner">
+          <div className="seva-callout-info">
+            <h3>{t('sevaBannerTitle')}</h3>
+            <p>{t('sevaBannerDesc')}</p>
+          </div>
+          <div className="seva-callout-cta">
+            <button
+              type="button"
+              className="btn btn-gold btn-lg"
+              onClick={() => navigate('/donation')}
+            >
+              {t('bookSevaBtn')}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-lg"
+              style={{ color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.1)' }}
+              onClick={() => navigate('/contact')}
+            >
+              {t('contactOfficeBtn')}
+            </button>
+          </div>
+        </section>
+
+        {/* Traditional Sacred Divider */}
+        <div className="traditional-divider" aria-hidden="true">
+          <span className="divider-line"></span>
+          <span className="divider-symbol">{t('sacredShloka')}</span>
+          <span className="divider-line"></span>
+        </div>
+
         {loading ? (
           <section className="section" aria-busy="true" aria-label="Loading content">
             <div className="loading-container">
@@ -306,203 +506,6 @@ function Home() {
           </section>
         ) : (
           <>
-            {/* Redesigned Sacred Heritage & Lineage Section */}
-            <section className="section section-heritage" aria-labelledby="welcome-heading">
-              <div className="section-header">
-                <div>
-                  <h2 id="welcome-heading" className="section-title">
-                    {t('heritageTitle')}
-                  </h2>
-                  <p className="section-subtitle">
-                    {t('heritageSubtitle')}
-                  </p>
-                </div>
-              </div>
-
-              {/* Lead Introduction Banner */}
-              <div className="heritage-hero-banner">
-                <p className="heritage-lead-text">
-                  {t('heritageIntro')}
-                </p>
-
-                {/* Chronological Milestone Timeline */}
-                <h3 style={{ fontFamily: 'var(--font-heading)', color: 'var(--primary)', marginBottom: 'var(--spacing-sm)', fontSize: '1.15rem' }}>
-                  {t('milestonesHeading')}
-                </h3>
-                <div className="heritage-timeline">
-                  <div className="timeline-card">
-                    <span className="timeline-year-badge">1928</span>
-                    <h4 className="timeline-card-title">{t('m1928Title')}</h4>
-                    <p className="timeline-card-desc">
-                      {t('m1928Desc')}
-                    </p>
-                  </div>
-
-                  <div className="timeline-card">
-                    <span className="timeline-year-badge">1930</span>
-                    <h4 className="timeline-card-title">{t('m1930Title')}</h4>
-                    <p className="timeline-card-desc">
-                      {t('m1930Desc')}
-                    </p>
-                  </div>
-
-                  <div className="timeline-card">
-                    <span className="timeline-year-badge">1965</span>
-                    <h4 className="timeline-card-title">{t('m1965Title')}</h4>
-                    <p className="timeline-card-desc">
-                      {t('m1965Desc')}
-                    </p>
-                  </div>
-
-                  <div className="timeline-card">
-                    <span className="timeline-year-badge">2019</span>
-                    <h4 className="timeline-card-title">{t('m2019Title')}</h4>
-                    <p className="timeline-card-desc">
-                      {t('m2019Desc')}
-                    </p>
-                  </div>
-
-                  <div className="timeline-card">
-                    <span className="timeline-year-badge current">
-                      {currentLanguage === 'kn' ? 'ಪ್ರಸ್ತುತ' : currentLanguage === 'sa' ? 'साम्प्रतम्' : currentLanguage === 'te' ? 'ప్రస్తుతం' : 'Present'}
-                    </span>
-                    <h4 className="timeline-card-title">{t('mPresentTitle')}</h4>
-                    <p className="timeline-card-desc">
-                      {t('mPresentDesc')}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Regular Weekly Programs & Spiritual Classes */}
-                <h3 style={{ fontFamily: 'var(--font-heading)', color: 'var(--primary)', marginTop: 'var(--spacing-xl)', marginBottom: 'var(--spacing-sm)', fontSize: '1.15rem' }}>
-                  {t('programsHeading')}
-                </h3>
-                <div className="sacred-programs-grid">
-                  <div className="sacred-program-card">
-                    <div className="program-header">
-                      <div className="program-icon-title">
-                        <span className="program-emoji" aria-hidden="true">📖</span>
-                        <h4 className="program-name">{t('discoursesTitle')}</h4>
-                      </div>
-                      <span className="program-schedule-badge">{t('discoursesSchedule')}</span>
-                    </div>
-                    <p className="program-desc">
-                      {t('discoursesDesc')}
-                    </p>
-                  </div>
-
-                  <div className="sacred-program-card">
-                    <div className="program-header">
-                      <div className="program-icon-title">
-                        <span className="program-emoji" aria-hidden="true">📿</span>
-                        <h4 className="program-name">{t('stotraTitle')}</h4>
-                      </div>
-                      <span className="program-schedule-badge">{t('stotraSchedule')}</span>
-                    </div>
-                    <p className="program-desc">
-                      {t('stotraDesc')}
-                    </p>
-                  </div>
-
-                  <div className="sacred-program-card">
-                    <div className="program-header">
-                      <div className="program-icon-title">
-                        <span className="program-emoji" aria-hidden="true">✍️</span>
-                        <h4 className="program-name">{t('sanskritTitle')}</h4>
-                      </div>
-                      <span className="program-schedule-badge">{t('sanskritSchedule')}</span>
-                    </div>
-                    <p className="program-desc">
-                      {t('sanskritDesc')}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Vision of the Srimath */}
-                <div className="sacred-vision-card">
-                  <div className="vision-text-block">
-                    <h3>{t('visionTitle')}</h3>
-                    <p>{t('visionDesc')}</p>
-                  </div>
-                  <div className="vision-badges-group">
-                    <span className="vision-pill">{t('vLearning')}</span>
-                    <span className="vision-pill">{t('vSanskrit')}</span>
-                    <span className="vision-pill">{t('vCulture')}</span>
-                    <span className="vision-pill">{t('vDharma')}</span>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* 4 Sacred Heritage Pillars */}
-            <section aria-label="Core Pillars of the Mutt" className="section section-pillars">
-              <div className="grid grid-4">
-                <article className="pillar-card">
-                  <div className="pillar-num">01</div>
-                  <h3 className="pillar-title">{t('p1Title')}</h3>
-                  <p className="pillar-desc">
-                    {t('p1Desc')}
-                  </p>
-                </article>
-
-                <article className="pillar-card">
-                  <div className="pillar-num">02</div>
-                  <h3 className="pillar-title">{t('p2Title')}</h3>
-                  <p className="pillar-desc">
-                    {t('p2Desc')}
-                  </p>
-                </article>
-
-                <article className="pillar-card">
-                  <div className="pillar-num">03</div>
-                  <h3 className="pillar-title">{t('p3Title')}</h3>
-                  <p className="pillar-desc">
-                    {t('p3Desc')}
-                  </p>
-                </article>
-
-                <article className="pillar-card">
-                  <div className="pillar-num">04</div>
-                  <h3 className="pillar-title">{t('p4Title')}</h3>
-                  <p className="pillar-desc">
-                    {t('p4Desc')}
-                  </p>
-                </article>
-              </div>
-            </section>
-
-            {/* Devotee E-Seva & Donation Callout Banner */}
-            <section aria-label="Devotee E-Seva Portal" className="seva-callout-banner">
-              <div className="seva-callout-info">
-                <h3>{t('sevaBannerTitle')}</h3>
-                <p>{t('sevaBannerDesc')}</p>
-              </div>
-              <div className="seva-callout-cta">
-                <button
-                  type="button"
-                  className="btn btn-gold btn-lg"
-                  onClick={() => navigate('/donation')}
-                >
-                  {t('bookSevaBtn')}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-lg"
-                  style={{ color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.1)' }}
-                  onClick={() => navigate('/contact')}
-                >
-                  {t('contactOfficeBtn')}
-                </button>
-              </div>
-            </section>
-
-            {/* Traditional Sacred Divider */}
-            <div className="traditional-divider" aria-hidden="true">
-              <span className="divider-line"></span>
-              <span className="divider-symbol">{t('sacredShloka')}</span>
-              <span className="divider-line"></span>
-            </div>
-
             {/* Recent Activities Section */}
             <section className="section" aria-labelledby="activities-heading">
               <div className="section-header">

@@ -834,7 +834,7 @@ export default function Admin() {
     }
   };
 
-  // Render Modern Data Table with Search, Filter & Pagination
+  // Render Modern Data Table with Search, Filter & Smart Pagination
   const renderDataTable = (data, type, columns) => {
     const dataType = type === 'activity' ? 'activities' : 
                     type === 'announcement' ? 'announcements' : 
@@ -859,14 +859,30 @@ export default function Admin() {
 
     // Pagination calculations
     const totalPages = Math.ceil(filteredData.length / itemsPerPage) || 1;
-    const startIndex = (currentPage - 1) * itemsPerPage;
+    const safePage = Math.min(currentPage, totalPages);
+    const startIndex = (safePage - 1) * itemsPerPage;
     const currentData = filteredData.slice(startIndex, startIndex + itemsPerPage);
+
+    // Compact page numbers with ellipsis for large datasets
+    const getPaginationItems = () => {
+      if (totalPages <= 7) {
+        return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+      }
+      const pages = [1];
+      if (safePage > 3) pages.push('ellipsis-start');
+      const start = Math.max(2, safePage - 1);
+      const end = Math.min(totalPages - 1, safePage + 1);
+      for (let p = start; p <= end; p++) pages.push(p);
+      if (safePage < totalPages - 2) pages.push('ellipsis-end');
+      pages.push(totalPages);
+      return pages;
+    };
 
     return (
       <div className="table-wrapper">
         {/* Table Filter Toolbar */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '220px', maxWidth: '480px' }}>
+        <div className="erp-table-toolbar">
+          <div className="erp-table-filters">
             <label htmlFor={`search-${type}`} className="sr-only">Search table</label>
             <input 
               id={`search-${type}`}
@@ -875,14 +891,12 @@ export default function Admin() {
               value={tableSearch}
               onChange={(e) => { setTableSearch(e.target.value); setCurrentPage(1); }}
               className="form-input"
-              style={{ fontSize: '0.875rem' }}
             />
             {(type === 'donation' || type === 'income' || type === 'expense') && (
               <select
                 value={tableFilter}
                 onChange={(e) => { setTableFilter(e.target.value); setCurrentPage(1); }}
                 className="form-select"
-                style={{ width: 'auto', fontSize: '0.85rem' }}
                 aria-label="Filter records"
               >
                 <option value="all">All Statuses / Categories</option>
@@ -909,7 +923,7 @@ export default function Admin() {
             )}
           </div>
 
-          <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+          <div className="erp-table-count">
             Showing <strong>{filteredData.length > 0 ? startIndex + 1 : 0}&ndash;{Math.min(startIndex + itemsPerPage, filteredData.length)}</strong> of <strong>{filteredData.length}</strong> entries
           </div>
         </div>
@@ -968,7 +982,7 @@ export default function Admin() {
                 {columns.map(col => (
                   <th key={col.key} scope="col">{col.label}</th>
                 ))}
-                <th scope="col" style={{ textAlign: 'right' }}>Actions</th>
+                <th scope="col" className="erp-td-actions">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -989,26 +1003,27 @@ export default function Admin() {
                         {col.render ? col.render(item[col.key], item) : item[col.key]}
                       </td>
                     ))}
-                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      {type !== 'message' && (
+                    <td className="erp-td-actions">
+                      <div className="erp-action-group">
+                        {type !== 'message' && (
+                          <button 
+                            type="button"
+                            className="btn btn-sm btn-edit" 
+                            onClick={() => openModal(type, item)}
+                            title="Edit record"
+                          >
+                            Edit
+                          </button>
+                        )}
                         <button 
                           type="button"
-                          className="btn btn-sm btn-edit" 
-                          onClick={() => openModal(type, item)}
-                          style={{ marginRight: '6px' }}
-                          title="Edit record"
+                          className="btn btn-sm btn-delete" 
+                          onClick={() => handleDelete(dataType, item.id, type)}
+                          title="Delete record"
                         >
-                          Edit
+                          Delete
                         </button>
-                      )}
-                      <button 
-                        type="button"
-                        className="btn btn-sm btn-delete" 
-                        onClick={() => handleDelete(dataType, item.id, type)}
-                        title="Delete record"
-                      >
-                        Delete
-                      </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -1023,37 +1038,41 @@ export default function Admin() {
           </table>
         </div>
 
-        {/* Pagination Controls */}
+        {/* Smart Ellipsis Pagination Controls */}
         {totalPages > 1 && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', flexWrap: 'wrap', gap: '8px' }}>
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-              Page {currentPage} of {totalPages}
+          <div className="erp-pagination">
+            <span className="erp-table-count">
+              Page <strong>{safePage}</strong> of <strong>{totalPages}</strong>
             </span>
-            <div style={{ display: 'flex', gap: '6px' }}>
+            <div className="erp-pagination-controls">
               <button 
                 type="button"
                 className="btn btn-sm btn-secondary" 
                 onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                disabled={currentPage === 1}
+                disabled={safePage === 1}
               >
                 &larr; Previous
               </button>
-              {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(page => (
-                <button
-                  key={page}
-                  type="button"
-                  className={`btn btn-sm ${currentPage === page ? 'btn-primary' : 'btn-secondary'}`}
-                  onClick={() => setCurrentPage(page)}
-                  style={{ minWidth: '32px' }}
-                >
-                  {page}
-                </button>
+              {getPaginationItems().map((pageItem) => (
+                typeof pageItem === 'string' ? (
+                  <span key={pageItem} className="erp-pagination-ellipsis" aria-hidden="true">&hellip;</span>
+                ) : (
+                  <button
+                    key={pageItem}
+                    type="button"
+                    className={`btn btn-sm ${safePage === pageItem ? 'btn-primary' : 'btn-secondary'}`}
+                    onClick={() => setCurrentPage(pageItem)}
+                    style={{ minWidth: '34px' }}
+                  >
+                    {pageItem}
+                  </button>
+                )
               ))}
               <button 
                 type="button"
                 className="btn btn-sm btn-secondary" 
                 onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                disabled={currentPage === totalPages}
+                disabled={safePage === totalPages}
               >
                 Next &rarr;
               </button>
@@ -1067,6 +1086,21 @@ export default function Admin() {
   // Dashboard Overview Render
   const renderDashboard = () => (
     <div>
+      <div className="erp-page-header">
+        <div>
+          <h1>Management Dashboard</h1>
+          <p>Operational summary of temple activities, seva offerings, and financial accounts</p>
+        </div>
+        <div className="erp-header-actions">
+          <button type="button" className="btn btn-secondary" onClick={loadAllData} disabled={loading}>
+            {loading ? 'Refreshing...' : 'Refresh Data'}
+          </button>
+          <button type="button" className="btn btn-primary" onClick={generateMonthlyAudit} disabled={loading}>
+            Run Monthly Audit
+          </button>
+        </div>
+      </div>
+
       {/* Quick Stats Grid */}
       <div className="stats-grid">
         <div className="stat-card">
@@ -1092,40 +1126,40 @@ export default function Admin() {
       </div>
 
       {/* Financial Overview Cards */}
-      <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--primary)' }}>Financial Snapshot</h2>
+      <h2 className="erp-section-heading">Financial Snapshot</h2>
       <div className="stats-grid">
         <div className="stat-card financial income">
           <h3>Total Income</h3>
-          <p className="stat-number income">₹{calculateTotalIncome().toFixed(2)}</p>
-          <p className="stat-label">Direct: ₹{(calculateTotalIncome() - calculateTotalDonations()).toFixed(2)} | Donations: ₹{calculateTotalDonations().toFixed(2)}</p>
+          <p className="stat-number income">₹{calculateTotalIncome().toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+          <p className="stat-label">Direct: ₹{(calculateTotalIncome() - calculateTotalDonations()).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} | Donations: ₹{calculateTotalDonations().toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
         </div>
         <div className="stat-card financial expense">
           <h3>Total Expenses</h3>
-          <p className="stat-number expense">₹{calculateTotalExpenses().toFixed(2)}</p>
+          <p className="stat-number expense">₹{calculateTotalExpenses().toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
           <p className="stat-label">All recorded mutt expenditures</p>
         </div>
         <div className="stat-card financial net">
           <h3>Net Operating Balance</h3>
-          <p className="stat-number net">₹{(calculateTotalIncome() - calculateTotalExpenses()).toFixed(2)}</p>
+          <p className="stat-number net">₹{(calculateTotalIncome() - calculateTotalExpenses()).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
           <p className="stat-label">Current surplus funds</p>
         </div>
         <div className="stat-card financial donation">
           <h3>Donation Funds</h3>
-          <p className="stat-number donation">₹{calculateTotalDonations().toFixed(2)}</p>
+          <p className="stat-number donation">₹{calculateTotalDonations().toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
           <p className="stat-label">Dedicated seva receipts</p>
         </div>
       </div>
 
       {/* Quick Action Shortcuts */}
-      <div style={{ margin: 'var(--spacing-xl) 0', padding: 'var(--spacing-md)', background: 'var(--bg-card)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-light)' }}>
-        <h3 style={{ fontSize: '1.05rem', marginBottom: '12px', color: 'var(--primary)' }}>Quick Operational Actions</h3>
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+      <div className="erp-quick-actions-card">
+        <h3 className="erp-section-heading">Quick Operational Actions</h3>
+        <div className="erp-quick-actions-grid">
           <button type="button" className="btn btn-primary" onClick={() => openModal('activity')}>New Activity</button>
           <button type="button" className="btn btn-primary" onClick={() => openModal('announcement')}>New Announcement</button>
           <button type="button" className="btn btn-primary" onClick={() => openModal('income')}>Record Income</button>
           <button type="button" className="btn btn-primary" onClick={() => openModal('expense')}>Record Expense</button>
           <button type="button" className="btn btn-primary" onClick={() => openModal('donation')}>Record Donation</button>
-          <button type="button" className="btn btn-secondary" onClick={generateMonthlyAudit}>Run Monthly Audit</button>
+          <button type="button" className="btn btn-secondary" onClick={() => switchTab('approvals')}>Review Approvals</button>
         </div>
       </div>
 
@@ -1169,12 +1203,12 @@ export default function Admin() {
   // Financial Management Component (Transactions)
   const renderAccounts = () => (
     <div className="accounts-section">
-      <div className="accounts-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '20px' }}>
+      <div className="accounts-header">
         <div>
           <h2>Financial Transactions &amp; Ledgers</h2>
-          <p style={{ margin: 0, color: 'var(--text-muted)' }}>Manage receipts, disbursements, seva donations, and audits</p>
+          <p>Manage receipts, disbursements, seva donations, and audits</p>
         </div>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <div className="erp-header-actions">
           <button type="button" className="btn btn-primary" onClick={() => openModal('income')}>Add Income</button>
           <button type="button" className="btn btn-primary" onClick={() => openModal('expense')}>Add Expense</button>
           <button type="button" className="btn btn-primary" onClick={() => openModal('donation')}>Add Donation</button>
@@ -1188,36 +1222,36 @@ export default function Admin() {
       <div className="accounts-summary">
         <div className="summary-card income">
           <h3>Total Revenue</h3>
-          <p className="amount">₹{calculateTotalIncome().toFixed(2)}</p>
-          <p className="sub-amount">Direct: ₹{(calculateTotalIncome() - calculateTotalDonations()).toFixed(2)}</p>
-          <p className="sub-amount">Donations: ₹{calculateTotalDonations().toFixed(2)}</p>
+          <p className="amount">₹{calculateTotalIncome().toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+          <p className="sub-amount">Direct: ₹{(calculateTotalIncome() - calculateTotalDonations()).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+          <p className="sub-amount">Donations: ₹{calculateTotalDonations().toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
         </div>
         <div className="summary-card expense">
           <h3>Total Disbursed</h3>
-          <p className="amount">₹{calculateTotalExpenses().toFixed(2)}</p>
+          <p className="amount">₹{calculateTotalExpenses().toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
         </div>
         <div className="summary-card net">
           <h3>Current Balance</h3>
-          <p className="amount">₹{(calculateTotalIncome() - calculateTotalExpenses()).toFixed(2)}</p>
+          <p className="amount">₹{(calculateTotalIncome() - calculateTotalExpenses()).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
         </div>
         <div className="summary-card donation">
           <h3>Donations Total</h3>
-          <p className="amount">₹{calculateTotalDonations().toFixed(2)}</p>
+          <p className="amount">₹{calculateTotalDonations().toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
         </div>
       </div>
 
       {/* Income Ledger Table */}
-      <div className="card" style={{ marginBottom: '24px' }}>
-        <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+      <div className="card">
+        <div className="card-header">
           <h3 className="card-title">Income Records</h3>
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div className="erp-header-actions">
             <button type="button" className="btn btn-sm btn-secondary" onClick={() => handleOpenExcelModal('income')}>Upload Excel</button>
             <button type="button" className="btn btn-sm btn-primary" onClick={() => openModal('income')}>+ Add Income</button>
           </div>
         </div>
         {renderDataTable(income, 'income', [
           { key: 'title', label: 'Title' },
-          { key: 'amount', label: 'Amount', render: (val) => <strong style={{ color: '#2E7D32' }}>₹{parseFloat(val || 0).toLocaleString('en-IN')}</strong> },
+          { key: 'amount', label: 'Amount', render: (val) => <strong className="text-income erp-td-amount">₹{parseFloat(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong> },
           { key: 'category', label: 'Category', render: (val) => <span className="badge badge-info">{val}</span> },
           { key: 'date', label: 'Date', render: (val) => val ? new Date(val).toLocaleDateString('en-IN') : '-' },
           { key: 'receipt', label: 'Receipt', render: (val, item) => val ? <button type="button" className="btn btn-sm btn-secondary" onClick={() => setActiveMedia({ media: val, title: `${item.title} Receipt` })}>View Receipt</button> : '-' },
@@ -1226,17 +1260,17 @@ export default function Admin() {
       </div>
 
       {/* Expenses Ledger Table */}
-      <div className="card" style={{ marginBottom: '24px' }}>
-        <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+      <div className="card">
+        <div className="card-header">
           <h3 className="card-title">Expense Records</h3>
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div className="erp-header-actions">
             <button type="button" className="btn btn-sm btn-secondary" onClick={() => handleOpenExcelModal('expense')}>Upload Excel</button>
             <button type="button" className="btn btn-sm btn-primary" onClick={() => openModal('expense')}>+ Add Expense</button>
           </div>
         </div>
         {renderDataTable(expenses, 'expense', [
           { key: 'title', label: 'Title' },
-          { key: 'amount', label: 'Amount', render: (val) => <strong style={{ color: '#C62828' }}>₹{parseFloat(val || 0).toLocaleString('en-IN')}</strong> },
+          { key: 'amount', label: 'Amount', render: (val) => <strong className="text-expense erp-td-amount">₹{parseFloat(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong> },
           { key: 'category', label: 'Category', render: (val) => <span className="badge badge-warning">{val}</span> },
           { key: 'date', label: 'Date', render: (val) => val ? new Date(val).toLocaleDateString('en-IN') : '-' },
           { key: 'receipt', label: 'Receipt', render: (val, item) => val ? <button type="button" className="btn btn-sm btn-secondary" onClick={() => setActiveMedia({ media: val, title: `${item.title} Receipt` })}>View Receipt</button> : '-' },
@@ -1246,16 +1280,16 @@ export default function Admin() {
 
       {/* Donations Ledger Table */}
       <div className="card">
-        <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+        <div className="card-header">
           <h3 className="card-title">Seva Donations</h3>
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div className="erp-header-actions">
             <button type="button" className="btn btn-sm btn-secondary" onClick={() => handleOpenExcelModal('donation')}>Upload Excel</button>
             <button type="button" className="btn btn-sm btn-primary" onClick={() => openModal('donation')}>+ Add Donation</button>
           </div>
         </div>
         {renderDataTable(donations, 'donation', [
           { key: 'donorName', label: 'Donor Name' },
-          { key: 'amount', label: 'Amount', render: (val) => <strong>₹{parseFloat(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong> },
+          { key: 'amount', label: 'Amount', render: (val) => <strong className="erp-td-amount">₹{parseFloat(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong> },
           { key: 'purpose', label: 'Purpose' },
           { key: 'paymentMethod', label: 'Payment Mode' },
           { 
@@ -1297,10 +1331,10 @@ export default function Admin() {
     const pendingCount = donations.filter(d => (d.status || '').toLowerCase() === 'pending').length;
     return (
       <div className="card">
-        <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="card-header">
           <div>
             <h2 className="card-title">Verification &amp; Approval Workflows</h2>
-            <p style={{ margin: 0, color: 'var(--text-muted)' }}>
+            <p>
               Review incoming online devotee donations and financial postings ({pendingCount} Pending Verification)
             </p>
           </div>
@@ -1308,14 +1342,14 @@ export default function Admin() {
 
         {renderDataTable(donations, 'donation', [
           { key: 'donorName', label: 'Donor Name' },
-          { key: 'amount', label: 'Amount', render: (val) => <strong>₹{parseFloat(val || 0).toLocaleString('en-IN')}</strong> },
+          { key: 'amount', label: 'Amount', render: (val) => <strong className="erp-td-amount">₹{parseFloat(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong> },
           { key: 'purpose', label: 'Purpose' },
           { key: 'transactionId', label: 'Transaction ID / UTR', render: (val, item) => <code>{val || item.transactionRef || '-'}</code> },
           { 
             key: 'status', 
             label: 'Current Status', 
             render: (val, item) => (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div className="erp-status-control">
                 <span className={`status-badge ${(val || 'received').toLowerCase()}`}>
                   {(val || 'received').toLowerCase() === 'pending' ? 'Pending Approval' : 'Approved'}
                 </span>
@@ -1323,7 +1357,7 @@ export default function Admin() {
                   value={val || 'received'}
                   onChange={(e) => handleUpdateStatus('donations', item, e.target.value)}
                   className="form-select"
-                  style={{ width: 'auto', padding: '2px 6px', fontSize: '0.75rem' }}
+                  style={{ width: 'auto', padding: '4px 8px', fontSize: '0.78rem' }}
                 >
                   <option value="received">Approved / Received</option>
                   <option value="pending">Pending Verification</option>
@@ -1348,17 +1382,7 @@ export default function Admin() {
               ) : (
                 <button
                   type="button"
-                  className="btn btn-sm"
-                  style={{
-                    background: '#16A34A',
-                    color: '#fff',
-                    border: 'none',
-                    padding: '5px 12px',
-                    borderRadius: '4px',
-                    fontWeight: 600,
-                    fontSize: '0.75rem',
-                    cursor: 'pointer'
-                  }}
+                  className="btn btn-sm btn-approve"
                   onClick={async () => {
                     await handleUpdateStatus('donations', item, 'received');
                     handleGenerateReceipt({ ...item, status: 'received' });
@@ -1379,64 +1403,74 @@ export default function Admin() {
   const renderReports = () => (
     <div className="card">
       <div className="card-header">
-        <h2 className="card-title">Financial &amp; Operational Reports</h2>
-        <p style={{ color: 'var(--text-muted)' }}>Generate and download custom audit statements and transaction ledgers</p>
+        <div>
+          <h2 className="card-title">Financial &amp; Operational Reports</h2>
+          <p>Generate and download custom audit statements and transaction ledgers</p>
+        </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 'var(--spacing-lg)', marginTop: 'var(--spacing-md)' }}>
+      <div className="erp-profile-grid">
         {/* Instant Monthly Audit */}
-        <div className="card" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}>
-          <h3 style={{ fontSize: '1.1rem', color: 'var(--primary)' }}>Monthly Audit Statement</h3>
-          <p style={{ fontSize: '0.875rem' }}>Generate an instant audit summarizing total revenue, donations, and expenses for the current month.</p>
-          <button type="button" className="btn btn-primary" onClick={generateMonthlyAudit} style={{ marginTop: 'var(--spacing-sm)' }}>
-            Generate Current Month Audit
-          </button>
+        <div className="card" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)', justifyContent: 'space-between' }}>
+          <div>
+            <h3 style={{ fontSize: '1.1rem', color: 'var(--primary)' }}>Monthly Audit Statement</h3>
+            <p style={{ fontSize: '0.875rem' }}>Generate an instant audit summarizing total revenue, donations, and expenses for the current month.</p>
+          </div>
+          <div style={{ marginTop: 'var(--spacing-md)' }}>
+            <button type="button" className="btn btn-primary" onClick={generateMonthlyAudit}>
+              Generate Current Month Audit
+            </button>
+          </div>
         </div>
 
         {/* Date Range Report */}
-        <div className="card" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}>
-          <h3 style={{ fontSize: '1.1rem', color: 'var(--primary)' }}>Custom Date Range Report</h3>
-          <div className="form-group" style={{ marginTop: '8px' }}>
-            <label className="form-label">Report Category</label>
-            <select 
-              value={reportDates.reportType} 
-              onChange={(e) => setReportDates({ ...reportDates, reportType: e.target.value })}
-              className="form-select"
+        <div className="card" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)', justifyContent: 'space-between' }}>
+          <div>
+            <h3 style={{ fontSize: '1.1rem', color: 'var(--primary)' }}>Custom Date Range Report</h3>
+            <div className="form-group" style={{ marginTop: '8px' }}>
+              <label className="form-label">Report Category</label>
+              <select 
+                value={reportDates.reportType} 
+                onChange={(e) => setReportDates({ ...reportDates, reportType: e.target.value })}
+                className="form-select"
+              >
+                <option value="financial">Complete Financial Statement</option>
+                <option value="income">Income Only</option>
+                <option value="expenses">Expenses Only</option>
+                <option value="donations">Donations Only</option>
+              </select>
+            </div>
+            <div className="form-row">
+              <div className="form-group">
+                <label className="form-label">Start Date</label>
+                <input 
+                  type="date" 
+                  value={reportDates.startDate} 
+                  onChange={(e) => setReportDates({ ...reportDates, startDate: e.target.value })}
+                  className="form-input" 
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label">End Date</label>
+                <input 
+                  type="date" 
+                  value={reportDates.endDate} 
+                  onChange={(e) => setReportDates({ ...reportDates, endDate: e.target.value })}
+                  className="form-input" 
+                />
+              </div>
+            </div>
+          </div>
+          <div style={{ marginTop: 'var(--spacing-sm)' }}>
+            <button 
+              type="button" 
+              className="btn btn-primary" 
+              onClick={() => generateReport(reportDates.reportType, reportDates.startDate, reportDates.endDate)}
+              disabled={loading}
             >
-              <option value="financial">Complete Financial Statement</option>
-              <option value="income">Income Only</option>
-              <option value="expenses">Expenses Only</option>
-              <option value="donations">Donations Only</option>
-            </select>
+              {loading ? 'Generating...' : 'Export HTML Report'}
+            </button>
           </div>
-          <div className="form-row">
-            <div className="form-group">
-              <label className="form-label">Start Date</label>
-              <input 
-                type="date" 
-                value={reportDates.startDate} 
-                onChange={(e) => setReportDates({ ...reportDates, startDate: e.target.value })}
-                className="form-input" 
-              />
-            </div>
-            <div className="form-group">
-              <label className="form-label">End Date</label>
-              <input 
-                type="date" 
-                value={reportDates.endDate} 
-                onChange={(e) => setReportDates({ ...reportDates, endDate: e.target.value })}
-                className="form-input" 
-              />
-            </div>
-          </div>
-          <button 
-            type="button" 
-            className="btn btn-primary" 
-            onClick={() => generateReport(reportDates.reportType, reportDates.startDate, reportDates.endDate)}
-            disabled={loading}
-          >
-            {loading ? 'Generating...' : 'Export HTML Report'}
-          </button>
         </div>
       </div>
     </div>
@@ -1768,6 +1802,18 @@ export default function Admin() {
   };
 
   const breadcrumbs = getBreadcrumbs();
+  const pendingApprovalsCount = donations.filter(d => (d.status || '').toLowerCase() === 'pending').length;
+
+  let currentUsername = '';
+  try {
+    const parsedAuth = JSON.parse(localStorage.getItem('authData') || '{}');
+    currentUsername = parsedAuth.username || '';
+  } catch (e) {
+    currentUsername = '';
+  }
+  const matchedAdminUser = adminUsers.find(u => u.username === currentUsername);
+  const activeAdminDisplayName = matchedAdminUser?.name || profileForm.name || 'Administrator';
+  const activeAdminRole = matchedAdminUser?.role || 'Administrator';
 
   return (
     <div className="admin-container">
@@ -1786,7 +1832,7 @@ export default function Admin() {
           <img 
             src="/assets/temple_seal.png" 
             alt="Sringeri SriShankara Mutt Seal" 
-            style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover' }}
+            className="sidebar-brand-logo"
           />
           <div className="sidebar-brand-text">
             <h2>Shankara Mutt</h2>
@@ -1810,9 +1856,9 @@ export default function Admin() {
 
           {/* Masters Group */}
           <div>
-            <div className="nav-section-title" onClick={() => toggleGroup('masters')} style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div className="nav-section-title nav-section-toggle" onClick={() => toggleGroup('masters')}>
               <span>Masters</span>
-              <span>{expandedGroups.masters ? '▾' : '▸'}</span>
+              <span>{expandedGroups.masters ? '−' : '+'}</span>
             </div>
             {expandedGroups.masters && (
               <div className="nav-group">
@@ -1852,9 +1898,9 @@ export default function Admin() {
 
           {/* Transactions Group */}
           <div>
-            <div className="nav-section-title" onClick={() => toggleGroup('transactions')} style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div className="nav-section-title nav-section-toggle" onClick={() => toggleGroup('transactions')}>
               <span>Transactions</span>
-              <span>{expandedGroups.transactions ? '▾' : '▸'}</span>
+              <span>{expandedGroups.transactions ? '−' : '+'}</span>
             </div>
             {expandedGroups.transactions && (
               <div className="nav-group">
@@ -1901,8 +1947,8 @@ export default function Admin() {
               <span className="nav-item-content">
                 Approvals
               </span>
-              <span className="nav-badge">
-                {donations.filter(d => (d.status || '').toLowerCase() === 'pending').length}
+              <span className={`nav-badge ${pendingApprovalsCount > 0 ? 'nav-badge-alert' : ''}`}>
+                {pendingApprovalsCount}
               </span>
             </button>
             <button 
@@ -1940,9 +1986,8 @@ export default function Admin() {
             </button>
             <button 
               type="button"
-              className="nav-item"
+              className="nav-item nav-item-danger"
               onClick={handleLogout}
-              style={{ color: '#E57373' }}
             >
               <span className="nav-item-content">
                 Sign Out
@@ -1954,10 +1999,10 @@ export default function Admin() {
         {/* Sidebar Footer User Info */}
         <div className="sidebar-footer">
           <div className="sidebar-user">
-            <div className="user-avatar">{profileForm.name ? profileForm.name[0].toUpperCase() : 'A'}</div>
+            <div className="user-avatar">{activeAdminDisplayName ? activeAdminDisplayName[0].toUpperCase() : 'A'}</div>
             <div className="user-details">
-              <div className="name">{profileForm.name || 'Admin'}</div>
-              <div className="role">Administrator</div>
+              <div className="name">{activeAdminDisplayName}</div>
+              <div className="role">{activeAdminRole}</div>
             </div>
           </div>
         </div>
@@ -2025,35 +2070,20 @@ export default function Admin() {
           )}
 
           {/* Pending Verification Notice Banner */}
-          {donations.filter(d => (d.status || '').toLowerCase() === 'pending').length > 0 && activeTab !== 'approvals' && (
-            <div
-              style={{
-                background: '#FEF3C7',
-                border: '1px solid #F59E0B',
-                borderRadius: '6px',
-                padding: '12px 18px',
-                marginBottom: '16px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                color: '#92400E'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div>
-                  <strong>
-                    {donations.filter(d => (d.status || '').toLowerCase() === 'pending').length} Devotee Offering(s) Pending Verification
-                  </strong>
-                  <div style={{ fontSize: '0.82rem', color: '#B45309' }}>
-                    Online payment submitted by devotee. Review and approve to generate official letterhead receipt.
-                  </div>
+          {pendingApprovalsCount > 0 && activeTab !== 'approvals' && (
+            <div className="erp-alert-banner">
+              <div>
+                <strong>
+                  {pendingApprovalsCount} Devotee Offering(s) Pending Verification
+                </strong>
+                <div className="erp-alert-banner-sub">
+                  Online payment submitted by devotee. Review and approve to generate official letterhead receipt.
                 </div>
               </div>
               <button
                 type="button"
                 className="btn btn-sm btn-primary"
                 onClick={() => switchTab('approvals')}
-                style={{ fontSize: '0.8rem', padding: '6px 14px' }}
               >
                 Review &amp; Approve &rarr;
               </button>
@@ -2066,10 +2096,10 @@ export default function Admin() {
           {/* TAB 2: ACTIVITIES */}
           {activeTab === 'activities' && (
             <div className="card">
-              <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="card-header">
                 <div>
                   <h2 className="card-title">Spiritual Activities &amp; Events</h2>
-                  <p style={{ margin: 0, color: 'var(--text-muted)' }}>Manage temple ceremonies, discourses, and special events</p>
+                  <p>Manage temple ceremonies, discourses, and special events</p>
                 </div>
                 <button type="button" className="btn btn-primary" onClick={() => openModal('activity')}>+ Add Activity</button>
               </div>
@@ -2098,10 +2128,10 @@ export default function Admin() {
           {/* TAB 3: ANNOUNCEMENTS */}
           {activeTab === 'announcements' && (
             <div className="card">
-              <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="card-header">
                 <div>
                   <h2 className="card-title">Official Announcements</h2>
-                  <p style={{ margin: 0, color: 'var(--text-muted)' }}>Publish circulars, timings, and sacred notices</p>
+                  <p>Publish circulars, timings, and sacred notices</p>
                 </div>
                 <button type="button" className="btn btn-primary" onClick={() => openModal('announcement')}>+ Add Announcement</button>
               </div>
@@ -2130,10 +2160,10 @@ export default function Admin() {
           {/* TAB 4: BANNER IMAGES */}
           {activeTab === 'banners' && (
             <div className="card">
-              <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="card-header">
                 <div>
                   <h2 className="card-title">Homepage Banner Carousel</h2>
-                  <p style={{ margin: 0, color: 'var(--text-muted)' }}>Manage high-resolution banners displayed on public home</p>
+                  <p>Manage high-resolution banners displayed on public home</p>
                 </div>
                 <button type="button" className="btn btn-primary" onClick={() => openModal('banner')}>+ Add Banner</button>
               </div>
@@ -2163,12 +2193,12 @@ export default function Admin() {
           {/* TAB 6: SEVA DONATIONS DIRECT VIEW */}
           {activeTab === 'donations' && (
             <div className="card">
-              <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+              <div className="card-header">
                 <div>
                   <h2 className="card-title">Devotee Seva Donations</h2>
-                  <p style={{ margin: 0, color: 'var(--text-muted)' }}>Online &amp; offline seva contributions received from devotees</p>
+                  <p>Online &amp; offline seva contributions received from devotees</p>
                 </div>
-                <div style={{ display: 'flex', gap: '8px' }}>
+                <div className="erp-header-actions">
                   <button type="button" className="btn btn-secondary" onClick={() => handleOpenExcelModal('donation')}>
                     Upload Excel
                   </button>
@@ -2179,7 +2209,7 @@ export default function Admin() {
               </div>
               {renderDataTable(donations, 'donation', [
                 { key: 'donorName', label: 'Donor Name' },
-                { key: 'amount', label: 'Amount', render: (val) => <strong style={{ color: '#2E7D32' }}>₹{parseFloat(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong> },
+                { key: 'amount', label: 'Amount', render: (val) => <strong className="text-income erp-td-amount">₹{parseFloat(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong> },
                 { key: 'purpose', label: 'Seva Purpose' },
                 { key: 'paymentMethod', label: 'Mode' },
                 { 
@@ -2210,26 +2240,14 @@ export default function Admin() {
                         Receipt
                       </button>
                     ) : (
-                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          style={{
-                            background: '#16A34A',
-                            color: '#FFFFFF',
-                            border: 'none',
-                            padding: '4px 10px',
-                            borderRadius: '4px',
-                            fontWeight: 600,
-                            fontSize: '0.75rem',
-                            cursor: 'pointer'
-                          }}
-                          onClick={() => handleUpdateStatus('donations', item, 'received')}
-                          title="Verify payment and approve receipt generation"
-                        >
-                          Approve &amp; Enable
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-approve"
+                        onClick={() => handleUpdateStatus('donations', item, 'received')}
+                        title="Verify payment and approve receipt generation"
+                      >
+                        Approve &amp; Enable
+                      </button>
                     );
                   }
                 }
@@ -2247,8 +2265,10 @@ export default function Admin() {
           {activeTab === 'messages' && (
             <div className="card">
               <div className="card-header">
-                <h2 className="card-title">Devotee Contact Inquiries</h2>
-                <p style={{ margin: 0, color: 'var(--text-muted)' }}>Messages submitted through the public website contact portal</p>
+                <div>
+                  <h2 className="card-title">Devotee Contact Inquiries</h2>
+                  <p>Messages submitted through the public website contact portal</p>
+                </div>
               </div>
               {renderDataTable(contactMessages, 'message', [
                 { key: 'name', label: 'Name' },
@@ -2261,43 +2281,51 @@ export default function Admin() {
 
           {/* TAB 10: SETTINGS */}
           {activeTab === 'settings' && (
-            <div className="card" style={{ maxWidth: '800px' }}>
+            <div className="card">
               <div className="card-header">
-                <h2 className="card-title">Site &amp; Portal Settings</h2>
-                <p style={{ margin: 0, color: 'var(--text-muted)' }}>
-                  Configure site branding, logos, and visual appearance. Active Title: <strong>{settings.siteTitle || 'Kolar Sringeri SriShankara Mutt'}</strong>
-                </p>
+                <div>
+                  <h2 className="card-title">Site &amp; Portal Settings</h2>
+                  <p>
+                    Configure site branding, logos, and visual appearance. Active Title: <strong>{settings.siteTitle || 'Kolar Sringeri SriShankara Mutt'}</strong>
+                  </p>
+                </div>
               </div>
-              <form onSubmit={handleSettingsUpdate} className="settings-form" style={{ marginTop: 'var(--spacing-lg)' }}>
-                <div className="form-group">
-                  <label htmlFor="set-title" className="form-label">Site Title</label>
-                  <input id="set-title" type="text" value={settingsForm.siteTitle || ''} onChange={(e) => setSettingsForm({...settingsForm, siteTitle: e.target.value})} className="form-input" />
-                </div>
-                <div className="form-group">
-                  <label htmlFor="set-sub" className="form-label">Site Subtitle / Tagline</label>
-                  <input id="set-sub" type="text" value={settingsForm.siteSubtitle || ''} onChange={(e) => setSettingsForm({...settingsForm, siteSubtitle: e.target.value})} className="form-input" />
-                </div>
-                <div className="form-group">
-                  <label htmlFor="set-theme" className="form-label">Visual Design Theme</label>
-                  <select id="set-theme" value={settingsForm.theme || 'traditional'} onChange={(e) => setSettingsForm({...settingsForm, theme: e.target.value})} className="form-select">
-                    <option value="traditional">Traditional Saffron &amp; Sandalwood</option>
-                    <option value="modern">Modern Clean Vedic</option>
-                    <option value="minimal">Minimal Corporate</option>
-                  </select>
-                </div>
-                <div className="form-row">
-                  <div className="form-group">
-                    <label htmlFor="set-hero" className="form-label">Hero Background Image</label>
-                    <input id="set-hero" type="file" onChange={(e) => setSettingsForm({...settingsForm, heroBackground: e.target.files[0]})} className="form-input" />
+              <form onSubmit={handleSettingsUpdate} className="settings-form">
+                <div className="erp-settings-grid">
+                  <div>
+                    <div className="form-group">
+                      <label htmlFor="set-title" className="form-label">Site Title</label>
+                      <input id="set-title" type="text" value={settingsForm.siteTitle || ''} onChange={(e) => setSettingsForm({...settingsForm, siteTitle: e.target.value})} className="form-input" />
+                    </div>
+                    <div className="form-group">
+                      <label htmlFor="set-sub" className="form-label">Site Subtitle / Tagline</label>
+                      <input id="set-sub" type="text" value={settingsForm.siteSubtitle || ''} onChange={(e) => setSettingsForm({...settingsForm, siteSubtitle: e.target.value})} className="form-input" />
+                    </div>
+                    <div className="form-group">
+                      <label htmlFor="set-theme" className="form-label">Visual Design Theme</label>
+                      <select id="set-theme" value={settingsForm.theme || 'traditional'} onChange={(e) => setSettingsForm({...settingsForm, theme: e.target.value})} className="form-select">
+                        <option value="traditional">Traditional Saffron &amp; Sandalwood</option>
+                        <option value="modern">Modern Clean Vedic</option>
+                        <option value="minimal">Minimal Corporate</option>
+                      </select>
+                    </div>
                   </div>
-                  <div className="form-group">
-                    <label htmlFor="set-om" className="form-label">Om Emblem / Temple Logo</label>
-                    <input id="set-om" type="file" onChange={(e) => setSettingsForm({...settingsForm, omLogo: e.target.files[0]})} className="form-input" />
+                  <div>
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label htmlFor="set-hero" className="form-label">Hero Background Image</label>
+                        <input id="set-hero" type="file" onChange={(e) => setSettingsForm({...settingsForm, heroBackground: e.target.files[0]})} className="form-input" />
+                      </div>
+                      <div className="form-group">
+                        <label htmlFor="set-om" className="form-label">Om Emblem / Temple Logo</label>
+                        <input id="set-om" type="file" onChange={(e) => setSettingsForm({...settingsForm, omLogo: e.target.files[0]})} className="form-input" />
+                      </div>
+                    </div>
+                    <div className="form-group">
+                      <label htmlFor="set-css" className="form-label">Custom CSS Overrides</label>
+                      <textarea id="set-css" value={settingsForm.customCSS || ''} onChange={(e) => setSettingsForm({...settingsForm, customCSS: e.target.value})} className="form-textarea" rows="5" placeholder="/* Custom CSS snippets */" />
+                    </div>
                   </div>
-                </div>
-                <div className="form-group">
-                  <label htmlFor="set-css" className="form-label">Custom CSS Overrides</label>
-                  <textarea id="set-css" value={settingsForm.customCSS || ''} onChange={(e) => setSettingsForm({...settingsForm, customCSS: e.target.value})} className="form-textarea" rows="4" placeholder="/* Custom CSS snippets */" />
                 </div>
                 <div className="form-actions" style={{ justifyContent: 'flex-start' }}>
                   <button type="submit" className="btn btn-primary" disabled={loading}>
@@ -2313,10 +2341,10 @@ export default function Admin() {
             <div>
               {/* Administrator Accounts CRUD Management */}
               <div className="card" style={{ marginBottom: 'var(--spacing-xl)' }}>
-                <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                <div className="card-header">
                   <div>
                     <h2 className="card-title">Mutt Administrator Accounts (CRUD)</h2>
-                    <p style={{ margin: 0, color: 'var(--text-muted)' }}>Create, manage, and update authorized administrative user credentials</p>
+                    <p>Create, manage, and update authorized administrative user credentials</p>
                   </div>
                   <button type="button" className="btn btn-primary" onClick={() => handleOpenAdminModal(null)}>
                     + Add New Administrator
@@ -2333,7 +2361,7 @@ export default function Admin() {
                         <th>Phone</th>
                         <th>Role</th>
                         <th>Status</th>
-                        <th style={{ textAlign: 'right' }}>Actions</th>
+                        <th className="erp-td-actions">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2353,25 +2381,26 @@ export default function Admin() {
                               {admin.status || 'Active'}
                             </span>
                           </td>
-                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                            <button 
-                              type="button" 
-                              className="btn btn-sm btn-edit"
-                              onClick={() => handleOpenAdminModal(admin)}
-                              style={{ marginRight: '6px' }}
-                              title="Edit administrator details"
-                            >
-                              Edit
-                            </button>
-                            <button 
-                              type="button" 
-                              className="btn btn-sm btn-delete"
-                              onClick={() => handleDeleteAdminUser(admin.id || admin.username, admin.username)}
-                              disabled={adminUsers.length <= 1}
-                              title={adminUsers.length <= 1 ? "Cannot delete the sole admin account" : "Delete administrator account"}
-                            >
-                              Delete
-                            </button>
+                          <td className="erp-td-actions">
+                            <div className="erp-action-group">
+                              <button 
+                                type="button" 
+                                className="btn btn-sm btn-edit"
+                                onClick={() => handleOpenAdminModal(admin)}
+                                title="Edit administrator details"
+                              >
+                                Edit
+                              </button>
+                              <button 
+                                type="button" 
+                                className="btn btn-sm btn-delete"
+                                onClick={() => handleDeleteAdminUser(admin.id || admin.username, admin.username)}
+                                disabled={adminUsers.length <= 1}
+                                title={adminUsers.length <= 1 ? "Cannot delete the sole admin account" : "Delete administrator account"}
+                              >
+                                Delete
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -2381,14 +2410,16 @@ export default function Admin() {
               </div>
 
               {/* Personal Profile & Password Settings */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 'var(--spacing-xl)' }}>
+              <div className="erp-profile-grid">
                 {/* Profile Card */}
                 <div className="card">
                   <div className="card-header">
-                    <h2 className="card-title">Admin Account Profile</h2>
-                    <p style={{ margin: 0, color: 'var(--text-muted)' }}>Update administrator contact information</p>
+                    <div>
+                      <h2 className="card-title">Admin Account Profile</h2>
+                      <p>Update administrator contact information</p>
+                    </div>
                   </div>
-                  <form onSubmit={handleProfileUpdate} style={{ marginTop: 'var(--spacing-md)' }}>
+                  <form onSubmit={handleProfileUpdate}>
                     <div className="form-group">
                       <label htmlFor="prof-name" className="form-label">Full Name <span className="required-indicator">*</span></label>
                       <input id="prof-name" type="text" value={profileForm.name} onChange={(e) => setProfileForm({...profileForm, name: e.target.value})} className="form-input" required />
@@ -2408,10 +2439,12 @@ export default function Admin() {
                 {/* Password Card */}
                 <div className="card">
                   <div className="card-header">
-                    <h2 className="card-title">Security &amp; Password</h2>
-                    <p style={{ margin: 0, color: 'var(--text-muted)' }}>Change your account password securely</p>
+                    <div>
+                      <h2 className="card-title">Security &amp; Password</h2>
+                      <p>Change your account password securely</p>
+                    </div>
                   </div>
-                  <form onSubmit={handlePasswordChange} style={{ marginTop: 'var(--spacing-md)' }}>
+                  <form onSubmit={handlePasswordChange}>
                     <div className="form-group">
                       <label htmlFor="pass-cur" className="form-label">Current Password <span className="required-indicator">*</span></label>
                       <input id="pass-cur" type="password" value={passwordForm.currentPassword} onChange={(e) => setPasswordForm({...passwordForm, currentPassword: e.target.value})} className="form-input" required />
@@ -2609,7 +2642,7 @@ export default function Admin() {
               {/* Type Selection */}
               <div className="form-group">
                 <label className="form-label">Transaction Stream / Category <span className="required-indicator">*</span></label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginTop: '6px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '8px', marginTop: '6px' }}>
                   <button
                     type="button"
                     className={`btn ${excelUploadType === 'donation' ? 'btn-primary' : 'btn-secondary'}`}

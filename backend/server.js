@@ -11,6 +11,7 @@ const cors = require('cors');
 const fileUpload = require('express-fileupload');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 const XLSX = require('xlsx');
 const sharp = require('sharp');
 require('dotenv').config();
@@ -26,7 +27,7 @@ const PORT = process.env.PORT || 5000;
 app.use(cors({
   origin: '*',
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-admin-token']
 }));
 
 // Body Parsers & File Upload
@@ -128,8 +129,105 @@ app.get('/api/health', async (req, res) => {
 });
 
 // =============================================================================
-// AUTHENTICATION & ADMIN PROFILE ROUTES
+// AUTHENTICATION, RBAC & AUDIT LOGGING HELPERS
 // =============================================================================
+const AUTH_SECRET = process.env.AUTH_SECRET || process.env.DB_PASSWORD || 'ksm-sringeri-temple-secret-2026';
+
+function createAuthToken(admin) {
+  const payload = {
+    id: admin.id,
+    username: admin.username,
+    role: admin.role,
+    exp: Date.now() + 24 * 60 * 60 * 1000
+  };
+  const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', AUTH_SECRET).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+function verifyAuthToken(token) {
+  if (!token || typeof token !== 'string' || !token.includes('.')) return null;
+  const [encoded, sig] = token.split('.');
+  const expectedSig = crypto.createHmac('sha256', AUTH_SECRET).update(encoded).digest('base64url');
+  if (sig !== expectedSig) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+    if (!payload.exp || Date.now() > payload.exp) return null;
+    return payload;
+  } catch (e) {
+    return null;
+  }
+}
+
+function extractToken(req) {
+  const auth = req.headers.authorization || '';
+  if (auth.startsWith('Bearer ')) return auth.slice(7).trim();
+  if (req.headers['x-admin-token']) return String(req.headers['x-admin-token']).trim();
+  return null;
+}
+
+function isSuperAdmin(admin) {
+  if (!admin) return false;
+  return admin.username === 'admin' || admin.role === 'super_admin' || admin.role === 'Super Admin';
+}
+
+function hasPermission(admin, mod, action) {
+  if (!admin || admin.status === 'inactive') return false;
+  if (isSuperAdmin(admin)) return true;
+  const modPerms = admin.permissions && admin.permissions[mod];
+  if (!modPerms || typeof modPerms !== 'object') return false;
+  return Boolean(modPerms[action] || modPerms.manage);
+}
+
+async function requireAuth(req, res, next) {
+  const token = extractToken(req);
+  const payload = verifyAuthToken(token);
+  if (!payload) {
+    return res.status(401).json({ error: 'Authentication required. Please log in again.' });
+  }
+  const admin = await dbService.getAdminByUsername(payload.username);
+  if (!admin || admin.status === 'inactive') {
+    return res.status(403).json({ error: 'Account is inactive or not found.' });
+  }
+  req.admin = admin;
+  next();
+}
+
+function requireSuperAdmin(req, res, next) {
+  return requireAuth(req, res, () => {
+    if (!isSuperAdmin(req.admin)) {
+      return res.status(403).json({ error: 'Super Admin privileges required for this action.' });
+    }
+    next();
+  });
+}
+
+function requirePermission(mod, action) {
+  return (req, res, next) => {
+    return requireAuth(req, res, () => {
+      if (!hasPermission(req.admin, mod, action)) {
+        return res.status(403).json({ error: `Permission denied: requires ${mod}.${action}` });
+      }
+      next();
+    });
+  };
+}
+
+async function recordAudit(req, action, mod, targetId = '', details = '') {
+  try {
+    await dbService.createAuditLog({
+      actorUsername: req.admin ? req.admin.username : 'system',
+      actorRole: req.admin ? req.admin.role : 'system',
+      action,
+      module: mod,
+      targetId,
+      details
+    });
+  } catch (e) {
+    console.warn('Audit log write warning:', e.message);
+  }
+}
+
 const handleLogin = async (req, res) => {
   try {
     const { username, password } = req.body;
@@ -139,15 +237,30 @@ const handleLogin = async (req, res) => {
 
     const admin = await dbService.getAdminByUsername(username);
     if (admin && admin.password === password) {
+      if (admin.status === 'inactive') {
+        return res.status(403).json({ success: false, error: 'This account has been deactivated by Super Admin.' });
+      }
+      const token = createAuthToken(admin);
+      await dbService.createAuditLog({
+        actorUsername: admin.username,
+        actorRole: admin.role,
+        action: 'LOGIN',
+        module: 'auth',
+        targetId: String(admin.id),
+        details: `Signed in as ${admin.role}`
+      });
       res.json({
         success: true,
         message: 'Login successful',
+        token,
         admin: {
           id: admin.id,
           username: admin.username,
           name: admin.name,
           email: admin.email,
-          role: admin.role
+          role: admin.role,
+          permissions: admin.permissions || {},
+          status: admin.status || 'active'
         }
       });
     } else {
@@ -162,6 +275,11 @@ const handleLogin = async (req, res) => {
 app.post('/api/admin/login', handleLogin);
 app.post('/api/auth/login', handleLogin);
 
+app.get('/api/auth/me', requireAuth, (req, res) => {
+  const { id, username, name, email, role, permissions, status } = req.admin;
+  res.json({ id, username, name, email, role, permissions: permissions || {}, status });
+});
+
 const handleProfile = async (req, res) => {
   try {
     const admins = await dbService.getAdmins();
@@ -172,7 +290,8 @@ const handleProfile = async (req, res) => {
         username: admin.username,
         name: admin.name,
         email: admin.email,
-        role: admin.role
+        role: admin.role,
+        permissions: admin.permissions || {}
       });
     } else {
       res.status(404).json({ error: 'Admin profile not found' });
@@ -189,9 +308,12 @@ app.get('/api/auth/profile', handleProfile);
 const handleUpdateProfile = async (req, res) => {
   try {
     const { name, email } = req.body;
+    const targetId = req.admin ? req.admin.id : null;
     const admins = await dbService.getAdmins();
-    if (admins.length > 0) {
-      const updated = await dbService.updateAdmin(admins[0].id, { name, email });
+    const idToUpdate = targetId || (admins[0] && admins[0].id);
+    if (idToUpdate) {
+      const updated = await dbService.updateAdmin(idToUpdate, { name, email });
+      await recordAudit(req, 'UPDATE_PROFILE', 'users', idToUpdate, `Updated profile for ${updated?.username || idToUpdate}`);
       res.json({ success: true, message: 'Profile updated successfully', admin: updated });
     } else {
       res.status(404).json({ error: 'Admin not found' });
@@ -202,15 +324,16 @@ const handleUpdateProfile = async (req, res) => {
   }
 };
 
-app.post('/api/admin/update-profile', handleUpdateProfile);
-app.post('/api/auth/update-profile', handleUpdateProfile);
+app.post('/api/admin/update-profile', requireAuth, handleUpdateProfile);
+app.post('/api/auth/update-profile', requireAuth, handleUpdateProfile);
 
 const handleChangePassword = async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
-    const admins = await dbService.getAdmins();
-    if (admins.length > 0 && admins[0].password === currentPassword) {
-      await dbService.updateAdmin(admins[0].id, { newPassword });
+    const admin = req.admin || (await dbService.getAdmins())[0];
+    if (admin && admin.password === currentPassword) {
+      await dbService.updateAdmin(admin.id, { newPassword });
+      await recordAudit(req, 'CHANGE_PASSWORD', 'users', admin.id, `Password changed by ${admin.username}`);
       res.json({ success: true, message: 'Password changed successfully' });
     } else {
       res.status(401).json({ error: 'Current password is incorrect' });
@@ -221,44 +344,134 @@ const handleChangePassword = async (req, res) => {
   }
 };
 
-app.post('/api/admin/change-password', handleChangePassword);
-app.post('/api/auth/change-password', handleChangePassword);
+app.post('/api/admin/change-password', requireAuth, handleChangePassword);
+app.post('/api/auth/change-password', requireAuth, handleChangePassword);
 
-// Multi-admin Management
-app.get('/api/admins', async (req, res) => {
+// Multi-admin Management (Super Admin only)
+app.get('/api/admins', requireSuperAdmin, async (req, res) => {
   try {
     const admins = await dbService.getAdmins();
-    res.json(admins);
+    res.json(admins.map(({ password, ...safe }) => safe));
   } catch (e) {
     res.status(500).json({ error: 'Failed to fetch admins' });
   }
 });
 
-app.post('/api/admins', async (req, res) => {
+app.post('/api/admins', requireSuperAdmin, async (req, res) => {
   try {
     const newAdmin = await dbService.createAdmin(req.body);
-    res.json(newAdmin);
+    await recordAudit(req, 'CREATE_ADMIN', 'users', newAdmin.id, `Created ${newAdmin.role} account "${newAdmin.username}"`);
+    const { password, ...safe } = newAdmin;
+    res.json(safe);
   } catch (e) {
     res.status(500).json({ error: 'Failed to create admin' });
   }
 });
 
-app.put('/api/admins/:id', async (req, res) => {
+app.put('/api/admins/:id', requireSuperAdmin, async (req, res) => {
   try {
     const updated = await dbService.updateAdmin(req.params.id, req.body);
-    if (updated) res.json(updated);
-    else res.status(404).json({ error: 'Admin not found' });
+    if (updated) {
+      await recordAudit(req, 'UPDATE_ADMIN', 'users', updated.id, `Updated role/permissions/status for "${updated.username}" (${updated.role})`);
+      const { password, ...safe } = updated;
+      res.json(safe);
+    } else {
+      res.status(404).json({ error: 'Admin not found' });
+    }
   } catch (e) {
     res.status(500).json({ error: 'Failed to update admin' });
   }
 });
 
-app.delete('/api/admins/:id', async (req, res) => {
+app.delete('/api/admins/:id', requireSuperAdmin, async (req, res) => {
   try {
+    const admins = await dbService.getAdmins();
+    const target = admins.find(a => String(a.id) === String(req.params.id) || a.username === req.params.id);
+    if (target && target.username === 'admin') {
+      return res.status(400).json({ error: 'Primary Super Admin account cannot be deleted.' });
+    }
     await dbService.deleteAdmin(req.params.id);
+    await recordAudit(req, 'DELETE_ADMIN', 'users', req.params.id, `Deleted admin "${target ? target.username : req.params.id}"`);
     res.json({ success: true });
   } catch (e) {
     res.status(500).json({ error: 'Failed to delete admin' });
+  }
+});
+
+// Audit Logs Route (Super Admin only)
+app.get('/api/audit-logs', requireSuperAdmin, async (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit || '200', 10);
+    const logs = await dbService.getAuditLogs(limit);
+    res.json(logs);
+  } catch (e) {
+    res.status(500).json({ error: 'Failed to fetch audit logs' });
+  }
+});
+
+// =============================================================================
+// SEVAS ROUTES (Dynamic Seva Catalog)
+// =============================================================================
+app.get('/api/sevas', async (req, res) => {
+  try {
+    const publicOnly = req.query.all !== 'true';
+    const sevas = await dbService.getSevas({ publicOnly });
+    res.json(sevas);
+  } catch (e) {
+    res.status(500).json({ error: 'Failed to fetch sevas' });
+  }
+});
+
+app.post('/api/sevas', requirePermission('sevas', 'add'), async (req, res) => {
+  try {
+    const uploadedImages = await handleUploadedFiles(req);
+    const sevaData = {
+      ...req.body,
+      amount: parseFloat(req.body.amount) || 0,
+      isAvailable: parseOptionalBoolean(req.body.isAvailable, true),
+      isPublished: parseOptionalBoolean(req.body.isPublished, true),
+      image: uploadedImages.length > 0 ? uploadedImages[0] : (req.body.image || '')
+    };
+    const created = await dbService.createSeva(sevaData);
+    await recordAudit(req, 'CREATE', 'sevas', created.id, `Added Seva "${created.name}" (₹${created.amount})`);
+    res.json(created);
+  } catch (e) {
+    res.status(500).json({ error: 'Failed to create seva' });
+  }
+});
+
+app.put('/api/sevas/:id', requirePermission('sevas', 'edit'), async (req, res) => {
+  try {
+    const uploadedImages = await handleUploadedFiles(req);
+    const updateData = { ...req.body };
+    if (req.body.amount !== undefined) updateData.amount = parseFloat(req.body.amount) || 0;
+    if (req.body.isAvailable !== undefined) updateData.isAvailable = parseOptionalBoolean(req.body.isAvailable, true);
+    if (req.body.isPublished !== undefined) {
+      if (!hasPermission(req.admin, 'sevas', 'publish')) {
+        return res.status(403).json({ error: 'Permission denied: requires sevas.publish' });
+      }
+      updateData.isPublished = parseOptionalBoolean(req.body.isPublished, true);
+    }
+    if (uploadedImages.length > 0) updateData.image = uploadedImages[0];
+    const updated = await dbService.updateSeva(req.params.id, updateData);
+    if (updated) {
+      await recordAudit(req, 'UPDATE', 'sevas', updated.id, `Updated Seva "${updated.name}" (₹${updated.amount})`);
+      res.json(updated);
+    } else {
+      res.status(404).json({ error: 'Seva not found' });
+    }
+  } catch (e) {
+    res.status(500).json({ error: 'Failed to update seva' });
+  }
+});
+
+app.delete('/api/sevas/:id', requirePermission('sevas', 'delete'), async (req, res) => {
+  try {
+    await dbService.deleteSeva(req.params.id);
+    await recordAudit(req, 'DELETE', 'sevas', req.params.id, `Deleted Seva ${req.params.id}`);
+    res.json({ success: true });
+  } catch (e) {
+    res.status(500).json({ error: 'Failed to delete seva' });
   }
 });
 
@@ -274,7 +487,7 @@ app.get('/api/activities', async (req, res) => {
   }
 });
 
-app.post('/api/activities', async (req, res) => {
+app.post('/api/activities', requirePermission('activities', 'add'), async (req, res) => {
   try {
     const uploadedImages = await handleUploadedFiles(req);
     const activityData = {
@@ -282,13 +495,14 @@ app.post('/api/activities', async (req, res) => {
       images: uploadedImages.length > 0 ? uploadedImages : (req.body.images || [])
     };
     const created = await dbService.createActivity(activityData);
+    await recordAudit(req, 'CREATE', 'activities', created.id, `Created activity "${created.title}"`);
     res.json(created);
   } catch (e) {
     res.status(500).json({ error: 'Failed to create activity' });
   }
 });
 
-app.put('/api/activities/:id', async (req, res) => {
+app.put('/api/activities/:id', requirePermission('activities', 'edit'), async (req, res) => {
   try {
     const uploadedImages = await handleUploadedFiles(req);
     const updateData = { ...req.body };
@@ -296,16 +510,20 @@ app.put('/api/activities/:id', async (req, res) => {
       updateData.images = uploadedImages;
     }
     const updated = await dbService.updateActivity(req.params.id, updateData);
-    if (updated) res.json(updated);
+    if (updated) {
+      await recordAudit(req, 'UPDATE', 'activities', updated.id, `Updated activity "${updated.title}"`);
+      res.json(updated);
+    }
     else res.status(404).json({ error: 'Activity not found' });
   } catch (e) {
     res.status(500).json({ error: 'Failed to update activity' });
   }
 });
 
-app.delete('/api/activities/:id', async (req, res) => {
+app.delete('/api/activities/:id', requirePermission('activities', 'delete'), async (req, res) => {
   try {
     await dbService.deleteActivity(req.params.id);
+    await recordAudit(req, 'DELETE', 'activities', req.params.id, `Deleted activity ${req.params.id}`);
     res.json({ success: true });
   } catch (e) {
     res.status(500).json({ error: 'Failed to delete activity' });
@@ -338,7 +556,7 @@ app.get('/api/announcements', async (req, res) => {
   }
 });
 
-app.post('/api/announcements', async (req, res) => {
+app.post('/api/announcements', requirePermission('announcements', 'add'), async (req, res) => {
   try {
     const uploadedImages = await handleUploadedFiles(req);
     const announcementData = {
@@ -349,13 +567,14 @@ app.post('/api/announcements', async (req, res) => {
       images: uploadedImages.length > 0 ? uploadedImages : (req.body.images || [])
     };
     const created = await dbService.createAnnouncement(announcementData);
+    await recordAudit(req, 'CREATE', 'announcements', created.id, `Created announcement "${created.title}"`);
     res.json(created);
   } catch (e) {
     res.status(500).json({ error: 'Failed to create announcement' });
   }
 });
 
-app.put('/api/announcements/:id', async (req, res) => {
+app.put('/api/announcements/:id', requirePermission('announcements', 'edit'), async (req, res) => {
   try {
     const uploadedImages = await handleUploadedFiles(req);
     const updateData = { ...req.body };
@@ -363,22 +582,29 @@ app.put('/api/announcements/:id', async (req, res) => {
       updateData.isPinned = parseOptionalBoolean(req.body.isPinned, false);
     }
     if (req.body.isPublished !== undefined) {
+      if (!hasPermission(req.admin, 'announcements', 'publish')) {
+        return res.status(403).json({ error: 'Permission denied: requires announcements.publish' });
+      }
       updateData.isPublished = parseOptionalBoolean(req.body.isPublished, true);
     }
     if (uploadedImages.length > 0) {
       updateData.images = uploadedImages;
     }
     const updated = await dbService.updateAnnouncement(req.params.id, updateData);
-    if (updated) res.json(updated);
+    if (updated) {
+      await recordAudit(req, 'UPDATE', 'announcements', updated.id, `Updated announcement "${updated.title}"`);
+      res.json(updated);
+    }
     else res.status(404).json({ error: 'Announcement not found' });
   } catch (e) {
     res.status(500).json({ error: 'Failed to update announcement' });
   }
 });
 
-app.delete('/api/announcements/:id', async (req, res) => {
+app.delete('/api/announcements/:id', requirePermission('announcements', 'delete'), async (req, res) => {
   try {
     await dbService.deleteAnnouncement(req.params.id);
+    await recordAudit(req, 'DELETE', 'announcements', req.params.id, `Deleted announcement ${req.params.id}`);
     res.json({ success: true });
   } catch (e) {
     res.status(500).json({ error: 'Failed to delete announcement' });
@@ -397,7 +623,7 @@ app.get('/api/banner-images', async (req, res) => {
   }
 });
 
-app.post('/api/banner-images', async (req, res) => {
+app.post('/api/banner-images', requirePermission('banners', 'add'), async (req, res) => {
   try {
     const uploadedImages = await handleUploadedFiles(req);
     const bannerData = {
@@ -405,13 +631,14 @@ app.post('/api/banner-images', async (req, res) => {
       images: uploadedImages.length > 0 ? uploadedImages : (req.body.images || [])
     };
     const created = await dbService.createBannerImage(bannerData);
+    await recordAudit(req, 'CREATE', 'banners', created.id, `Created banner "${created.title || created.id}"`);
     res.json(created);
   } catch (e) {
     res.status(500).json({ error: 'Failed to create banner' });
   }
 });
 
-app.put('/api/banner-images/:id', async (req, res) => {
+app.put('/api/banner-images/:id', requirePermission('banners', 'edit'), async (req, res) => {
   try {
     const uploadedImages = await handleUploadedFiles(req);
     const updateData = { ...req.body };
@@ -419,16 +646,20 @@ app.put('/api/banner-images/:id', async (req, res) => {
       updateData.images = uploadedImages;
     }
     const updated = await dbService.updateBannerImage(req.params.id, updateData);
-    if (updated) res.json(updated);
+    if (updated) {
+      await recordAudit(req, 'UPDATE', 'banners', updated.id, `Updated banner "${updated.title || updated.id}"`);
+      res.json(updated);
+    }
     else res.status(404).json({ error: 'Banner not found' });
   } catch (e) {
     res.status(500).json({ error: 'Failed to update banner' });
   }
 });
 
-app.delete('/api/banner-images/:id', async (req, res) => {
+app.delete('/api/banner-images/:id', requirePermission('banners', 'delete'), async (req, res) => {
   try {
     await dbService.deleteBannerImage(req.params.id);
+    await recordAudit(req, 'DELETE', 'banners', req.params.id, `Deleted banner ${req.params.id}`);
     res.json({ success: true });
   } catch (e) {
     res.status(500).json({ error: 'Failed to delete banner' });
@@ -804,19 +1035,23 @@ app.get('/api/donations/email-approve', async (req, res) => {
   }
 });
 
-app.put('/api/donations/:id', async (req, res) => {
+app.put('/api/donations/:id', requirePermission('donations', 'edit'), async (req, res) => {
   try {
     const updated = await dbService.updateDonation(req.params.id, req.body);
-    if (updated) res.json(updated);
+    if (updated) {
+      await recordAudit(req, 'UPDATE', 'donations', updated.id, `Updated donation ${updated.id}`);
+      res.json(updated);
+    }
     else res.status(404).json({ error: 'Donation not found' });
   } catch (e) {
     res.status(500).json({ error: 'Failed to update donation' });
   }
 });
 
-app.delete('/api/donations/:id', async (req, res) => {
+app.delete('/api/donations/:id', requirePermission('donations', 'delete'), async (req, res) => {
   try {
     await dbService.deleteDonation(req.params.id);
+    await recordAudit(req, 'DELETE', 'donations', req.params.id, `Deleted donation ${req.params.id}`);
     res.json({ success: true });
   } catch (e) {
     res.status(500).json({ error: 'Failed to delete donation' });
@@ -835,28 +1070,33 @@ app.get('/api/expenses', async (req, res) => {
   }
 });
 
-app.post('/api/expenses', async (req, res) => {
+app.post('/api/expenses', requirePermission('expenses', 'add'), async (req, res) => {
   try {
     const created = await dbService.createExpense(req.body);
+    await recordAudit(req, 'CREATE', 'expenses', created.id, `Recorded expense "${created.title}" (₹${created.amount})`);
     res.json(created);
   } catch (e) {
     res.status(500).json({ error: 'Failed to record expense' });
   }
 });
 
-app.put('/api/expenses/:id', async (req, res) => {
+app.put('/api/expenses/:id', requirePermission('expenses', 'edit'), async (req, res) => {
   try {
     const updated = await dbService.updateExpense(req.params.id, req.body);
-    if (updated) res.json(updated);
+    if (updated) {
+      await recordAudit(req, 'UPDATE', 'expenses', updated.id, `Updated expense "${updated.title}"`);
+      res.json(updated);
+    }
     else res.status(404).json({ error: 'Expense not found' });
   } catch (e) {
     res.status(500).json({ error: 'Failed to update expense' });
   }
 });
 
-app.delete('/api/expenses/:id', async (req, res) => {
+app.delete('/api/expenses/:id', requirePermission('expenses', 'delete'), async (req, res) => {
   try {
     await dbService.deleteExpense(req.params.id);
+    await recordAudit(req, 'DELETE', 'expenses', req.params.id, `Deleted expense ${req.params.id}`);
     res.json({ success: true });
   } catch (e) {
     res.status(500).json({ error: 'Failed to delete expense' });
@@ -875,28 +1115,33 @@ app.get('/api/income', async (req, res) => {
   }
 });
 
-app.post('/api/income', async (req, res) => {
+app.post('/api/income', requirePermission('donations', 'add'), async (req, res) => {
   try {
     const created = await dbService.createIncome(req.body);
+    await recordAudit(req, 'CREATE', 'income', created.id, `Recorded income "${created.title}" (₹${created.amount})`);
     res.json(created);
   } catch (e) {
     res.status(500).json({ error: 'Failed to record income' });
   }
 });
 
-app.put('/api/income/:id', async (req, res) => {
+app.put('/api/income/:id', requirePermission('donations', 'edit'), async (req, res) => {
   try {
     const updated = await dbService.updateIncome(req.params.id, req.body);
-    if (updated) res.json(updated);
+    if (updated) {
+      await recordAudit(req, 'UPDATE', 'income', updated.id, `Updated income "${updated.title}"`);
+      res.json(updated);
+    }
     else res.status(404).json({ error: 'Income not found' });
   } catch (e) {
     res.status(500).json({ error: 'Failed to update income' });
   }
 });
 
-app.delete('/api/income/:id', async (req, res) => {
+app.delete('/api/income/:id', requirePermission('donations', 'delete'), async (req, res) => {
   try {
     await dbService.deleteIncome(req.params.id);
+    await recordAudit(req, 'DELETE', 'income', req.params.id, `Deleted income ${req.params.id}`);
     res.json({ success: true });
   } catch (e) {
     res.status(500).json({ error: 'Failed to delete income' });
@@ -915,16 +1160,17 @@ app.get('/api/settings', async (req, res) => {
   }
 });
 
-app.put('/api/settings', async (req, res) => {
+app.put('/api/settings', requirePermission('settings', 'manage'), async (req, res) => {
   try {
     const updated = await dbService.updateSettings(req.body);
+    await recordAudit(req, 'UPDATE_SETTINGS', 'settings', '1', 'Updated site settings');
     res.json(updated);
   } catch (e) {
     res.status(500).json({ error: 'Failed to update settings' });
   }
 });
 
-app.put('/api/settings/background', async (req, res) => {
+app.put('/api/settings/background', requirePermission('settings', 'manage'), async (req, res) => {
   try {
     const updateData = { ...req.body };
 

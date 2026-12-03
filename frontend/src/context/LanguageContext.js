@@ -54,9 +54,12 @@ export const LanguageProvider = ({ children }) => {
       home: 'ಮುಖಪುಟ',
       activities: 'ಕಾರ್ಯಕ್ರಮಗಳು',
       announcements: 'ಘೋಷಣೆಗಳು',
+      activitiesAndAnnouncements: 'ಕಾರ್ಯಕ್ರಮಗಳು & ಪ್ರಕಟಣೆಗಳು',
       contact: 'ಸಂಪರ್ಕ',
       adminPanel: 'ನಿರ್ವಾಹಕ ಫಲಕ',
       donationNav: 'ಕಾಣಿಕೆ / ಇ-ಸೇವೆ',
+      searchLabel: 'ಹುಡುಕಿ',
+      searchPlaceholder: 'ಕಾರ್ಯಕ್ರಮಗಳು, ಪ್ರಕಟಣೆಗಳನ್ನು ಹುಡುಕಿ...',
 
       // Hero / Masthead
       heroTitle: 'ಶ್ರೀ ಕೋಲಾರ ಶೃಂಗೇರಿ ಶಂಕರ ಮಠ',
@@ -205,9 +208,12 @@ export const LanguageProvider = ({ children }) => {
       home: 'Home',
       activities: 'Activities',
       announcements: 'Announcements',
+      activitiesAndAnnouncements: 'Activities & Announcements',
       contact: 'Contact',
       adminPanel: 'Admin Panel',
       donationNav: 'Donation / Seva',
+      searchLabel: 'Search',
+      searchPlaceholder: 'Search activities & notices...',
 
       // Hero / Masthead
       heroTitle: 'Kolar Sringeri Sri Shankara Math',
@@ -354,17 +360,20 @@ export const LanguageProvider = ({ children }) => {
     sa: {
       // Navigation
       home: 'गृहम्',
-      activities: 'कार्यक्रमाಃ',
+      activities: 'कार्यक्रमाः',
       announcements: 'घोषणाः',
+      activitiesAndAnnouncements: 'कार्यक्रमाः घोषणाश्च',
       contact: 'सम्पर्कः',
       adminPanel: 'प्रशासकीयफलकम्',
       donationNav: 'समर्पणम् / ई-सेवा',
+      searchLabel: 'अन्वेषणम्',
+      searchPlaceholder: 'कार्यक्रमान् सूचनाः च अन्विष्यताम्...',
 
       // Hero / Masthead
       heroTitle: 'श्री कोलार शृङ्गेरी शङ्करमठः',
-      heroSubtitle: 'कोलार शृङ्गेरी शङ्करमठः',
+      heroSubtitle: 'दक्षिणाम्नाय शृङ्गेरी श्रीशारदापीठस्य शाखा',
       heroDescription: 'आदिशङ्कराचार्यस्य अद्वैतवेदान्तोपदेशानां दक्षिणाम्नाय शृङ्गेरी श्रीशारदापीठस्य च दिव्यपरम्परायाः संरक्षणाय समर्पितं पवित्रं संस्थानम्।',
-      topBarWelcome: 'श्री कोलार शृङ्गेरी शङ्करमठः | दक्षिणाम्नाय शृङ्गेरी श्रीशारदापीठस्य शाखा',
+      topBarWelcome: 'दक्षिणाम्नाय शृङ्गेरी श्रीशारदापीठस्य शाखा',
 
       // Darshan Timings & Status
       darshanOpen: 'दर्शनं लभ्यते',
@@ -507,15 +516,18 @@ export const LanguageProvider = ({ children }) => {
       home: 'హోమ్',
       activities: 'కార్యక్రమాలు',
       announcements: 'ప్రకటనలు',
+      activitiesAndAnnouncements: 'కార్యక్రమాలు & ప్రకటనలు',
       contact: 'సంప్రదింపులు',
       adminPanel: 'అడ్మిన్ ప్యానెల్',
       donationNav: 'కానుక / సేవ',
+      searchLabel: 'వెతకండి',
+      searchPlaceholder: 'కార్యక్రమాలు & ప్రకటనలు వెతకండి...',
 
       // Hero / Masthead
       heroTitle: 'శ్రీ కోలార శృంగేరి శంకర మఠం',
-      heroSubtitle: 'కోలార శృంగేరి శంకర మఠం',
+      heroSubtitle: 'దక్షిణామ్నాయ శృంగేరి శ్రీ శారదా పీఠం శాఖా మఠం',
       heroDescription: 'ఆది శంకరాచార్యుల అద్వైత వేదాంత ఉపదేశాలు మరియు దక్షిణామ్నాయ శృంగేరి శ్రీ శారదా పీఠం దివ్య పరంపరను పరిరక్షించే పవిత్ర సంస్థ.',
-      topBarWelcome: 'శ్రీ కోలార శృంగೇరి శంకర మఠం | దక్షిణామ్నాయ శృంగేరి శ్రీ శారదా పీఠం శాఖా మఠం',
+      topBarWelcome: 'దక్షిణామ్నాయ శృంగేరి శ్రీ శారదా పీఠం శాఖా మఠం',
 
       // Darshan Timings & Status
       darshanOpen: 'దర్శనం అందుబాటులో ఉంది',

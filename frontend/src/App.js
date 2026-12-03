@@ -3,8 +3,7 @@ import { Routes, Route } from 'react-router-dom';
 import { LanguageProvider } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
 import Home from './pages/Home';
-import Activities from './pages/Activities';
-import Announcements from './pages/Announcements';
+import ActivitiesAndAnnouncements from './pages/ActivitiesAndAnnouncements';
 import Contact from './pages/Contact';
 import Donation from './pages/Donation';
 import Payment from './pages/Payment';
@@ -55,8 +54,8 @@ function App() {
       <LanguageProvider>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/activities" element={<Activities />} />
-          <Route path="/announcements" element={<Announcements />} />
+          <Route path="/activities" element={<ActivitiesAndAnnouncements />} />
+          <Route path="/announcements" element={<ActivitiesAndAnnouncements initialTab="announcement" />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/donation" element={<Donation />} />
           <Route path="/payment" element={<Payment />} />

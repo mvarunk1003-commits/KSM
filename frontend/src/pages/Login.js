@@ -56,7 +56,12 @@ export default function Login() {
 
       if (response.ok) {
         const authData = {
-          username: formData.username,
+          token: data.token || '',
+          username: data.admin?.username || formData.username,
+          name: data.admin?.name || formData.username,
+          email: data.admin?.email || '',
+          role: data.admin?.role || 'admin',
+          permissions: data.admin?.permissions || {},
           timestamp: Date.now()
         };
         

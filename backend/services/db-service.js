@@ -44,16 +44,28 @@ async function writeJsonFile(filename, data) {
 // 1. ADMINS
 // =============================================================================
 
+function normalizeRole(role, username) {
+  if (username === 'admin') return 'super_admin';
+  const r = String(role || 'admin').toLowerCase().trim();
+  if (r === 'super_admin' || r === 'super admin' || r === 'superadmin') return 'super_admin';
+  return 'admin';
+}
+
 function mapAdminRow(row) {
   if (!row) return null;
+  let perms = row.permissions || {};
+  if (typeof perms === 'string') {
+    try { perms = JSON.parse(perms); } catch (e) { perms = {}; }
+  }
   return {
     id: row.id,
     username: row.username,
     password: row.password,
     name: row.name,
     email: row.email,
-    role: row.role,
-    status: row.status,
+    role: normalizeRole(row.role, row.username),
+    permissions: perms,
+    status: row.status || 'active',
     createdAt: row.created_at,
     lastPasswordChange: row.last_password_change,
     lastUpdated: row.last_updated
@@ -69,7 +81,8 @@ async function getAdmins() {
       console.warn('Postgres getAdmins error, using JSON fallback:', e.message);
     }
   }
-  return await readJsonFile('admins.json', []);
+  const admins = await readJsonFile('admins.json', []);
+  return admins.map(a => ({ ...a, role: normalizeRole(a.role, a.username), permissions: a.permissions || {} }));
 }
 
 async function getAdminByUsername(username) {
@@ -82,22 +95,26 @@ async function getAdminByUsername(username) {
     }
   }
   const admins = await readJsonFile('admins.json', []);
-  return admins.find(a => a.username === username) || null;
+  const found = admins.find(a => a.username === username) || null;
+  return found ? { ...found, role: normalizeRole(found.role, found.username), permissions: found.permissions || {} } : null;
 }
 
 async function createAdmin(adminData) {
+  const normalizedRole = normalizeRole(adminData.role, adminData.username);
+  const permissions = adminData.permissions && typeof adminData.permissions === 'object' ? adminData.permissions : {};
   if (db.isPgConnected()) {
     try {
       const res = await db.query(
-        `INSERT INTO admins (username, password, name, email, role, status, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP)
+        `INSERT INTO admins (username, password, name, email, role, permissions, status, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, CURRENT_TIMESTAMP)
          RETURNING *`,
         [
           adminData.username,
           adminData.password,
           adminData.name,
           adminData.email || '',
-          adminData.role || 'Admin',
+          normalizedRole,
+          JSON.stringify(permissions),
           adminData.status || 'active'
         ]
       );
@@ -113,7 +130,8 @@ async function createAdmin(adminData) {
     password: adminData.password,
     name: adminData.name,
     email: adminData.email || '',
-    role: adminData.role || 'Admin',
+    role: normalizedRole,
+    permissions,
     status: adminData.status || 'active',
     createdAt: new Date().toISOString()
   };
@@ -139,7 +157,11 @@ async function updateAdmin(id, updateData) {
       }
       if (updateData.role !== undefined) {
         fields.push(`role = $${idx++}`);
-        values.push(updateData.role);
+        values.push(normalizeRole(updateData.role, updateData.username));
+      }
+      if (updateData.permissions !== undefined) {
+        fields.push(`permissions = $${idx++}::jsonb`);
+        values.push(JSON.stringify(updateData.permissions || {}));
       }
       if (updateData.status !== undefined) {
         fields.push(`status = $${idx++}`);
@@ -163,10 +185,11 @@ async function updateAdmin(id, updateData) {
   const admins = await readJsonFile('admins.json', []);
   const idx = admins.findIndex(a => a.id == id || a.username === id);
   if (idx !== -1) {
-    if (updateData.name) admins[idx].name = updateData.name;
-    if (updateData.email) admins[idx].email = updateData.email;
-    if (updateData.role) admins[idx].role = updateData.role;
-    if (updateData.status) admins[idx].status = updateData.status;
+    if (updateData.name !== undefined) admins[idx].name = updateData.name;
+    if (updateData.email !== undefined) admins[idx].email = updateData.email;
+    if (updateData.role !== undefined) admins[idx].role = normalizeRole(updateData.role, admins[idx].username);
+    if (updateData.permissions !== undefined) admins[idx].permissions = updateData.permissions || {};
+    if (updateData.status !== undefined) admins[idx].status = updateData.status;
     if (updateData.newPassword || updateData.password) {
       admins[idx].password = updateData.newPassword || updateData.password;
       admins[idx].lastPasswordChange = new Date().toISOString();
@@ -1186,6 +1209,374 @@ async function updateSettings(settings) {
   return updated;
 }
 
+// =============================================================================
+// 10. SEVAS (Dynamic Seva Catalog Management)
+// =============================================================================
+const DEFAULT_SEVAS = [
+  {
+    id: 'archana-ashtottara',
+    name: 'Archana & Ashtottara Seva',
+    nameKannada: 'ಅರ್ಚನೆ ಮತ್ತು ಅಷ್ಟೋತ್ತರ ಸೇವೆ',
+    category: 'Daily & Nitya Sevas',
+    description: 'Daily Vedic chanting and personal Sankalpam performed in the devotee’s name and Gothram.',
+    details: 'Performed daily during morning and evening worship.',
+    amount: 101,
+    purpose: 'Spiritual Programs',
+    schedule: 'Daily · Morning & Evening',
+    image: '',
+    isAvailable: true,
+    isPublished: true,
+    sortOrder: 1
+  },
+  {
+    id: 'panchamrita-abhisheka',
+    name: 'Panchamrita Abhisheka',
+    nameKannada: 'ಪಂಚಾಮೃತ ಅಭಿಷೇಕ',
+    category: 'Daily & Nitya Sevas',
+    description: 'Sacred five-nectar abhisheka offered to Sri Sharadamba and Sri Chandramoulishwara Swamy.',
+    details: 'Includes Sankalpam, Panchamrita Abhisheka, and Prasada.',
+    amount: 501,
+    purpose: 'Spiritual Programs',
+    schedule: 'Daily · 08:30 AM',
+    image: '',
+    isAvailable: true,
+    isPublished: true,
+    sortOrder: 2
+  },
+  {
+    id: 'friday-alankara',
+    name: 'Friday Special Alankara & Kumkumarchana',
+    nameKannada: 'ಶುಕ್ರವಾರ ವಿಶೇಷ ಅಲಂಕಾರ ಮತ್ತು ಕುಂಕುಮಾರ್ಚನೆ',
+    category: 'Daily & Nitya Sevas',
+    description: 'Traditional floral alankara, Lalita Sahasranama kumkumarchana, and evening Maha Mangalarathi.',
+    details: 'Special Friday Devi worship at the Sannidhi.',
+    amount: 1001,
+    purpose: 'Spiritual Programs',
+    schedule: 'Every Friday · 06:30 PM',
+    image: '',
+    isAvailable: true,
+    isPublished: true,
+    sortOrder: 3
+  },
+  {
+    id: 'annadanam-seva',
+    name: 'Annadanam Prasada Seva',
+    nameKannada: 'ನಿತ್ಯ ಅನ್ನದಾನ ಪ್ರಸಾದ ಸೇವೆ',
+    category: 'Annadanam & Vidya',
+    description: 'Sponsor sanctified afternoon Anna Prasadam for visiting pilgrims, devotees, and Vedic students.',
+    details: 'Supports daily Anna Prasadam distribution at the Mutt.',
+    amount: 2501,
+    purpose: 'Annadanam Seva',
+    schedule: 'Daily · 12:30 PM',
+    image: '',
+    isAvailable: true,
+    isPublished: true,
+    sortOrder: 4
+  },
+  {
+    id: 'veda-pathashala',
+    name: 'Veda Pathashala & Vidya Dana',
+    nameKannada: 'ವೇದ ಪಾಠಶಾಲೆ ಹಾಗೂ ವಿದ್ಯಾದಾನ',
+    category: 'Annadanam & Vidya',
+    description: 'Support residential Vedic scholars, Sanskrit classes, and preservation of classical Advaita traditions.',
+    details: 'Directly funds Vedic scholars and Sanskrit education.',
+    amount: 5001,
+    purpose: 'Educational Activities',
+    schedule: 'Ongoing Patronage',
+    image: '',
+    isAvailable: true,
+    isPublished: true,
+    sortOrder: 5
+  },
+  {
+    id: 'general-kanike',
+    name: 'Sarva Seva / General Kanike',
+    nameKannada: 'ಸರ್ವ ಸೇವೆ / ಸಾಮಾನ್ಯ ಕಾಣಿಕೆ',
+    category: 'Annadanam & Vidya',
+    description: 'Sincere voluntary offering towards daily temple worship, community welfare, and religious initiatives.',
+    details: 'General offering towards Mutt activities and welfare.',
+    amount: 501,
+    purpose: 'General Donation',
+    schedule: 'All Days',
+    image: '',
+    isAvailable: true,
+    isPublished: true,
+    sortOrder: 6
+  },
+  {
+    id: 'festival-utsava',
+    name: 'Shankara Jayanti & Navaratri Utsava Seva',
+    nameKannada: 'ಶಂಕರ ಜಯಂತಿ ಮತ್ತು ನವರಾತ್ರಿ ಉತ್ಸವ ಸೇವೆ',
+    category: 'Festivals & Temple Upkeep',
+    description: 'Participate in special Rudrabhisheka, Chandi Homa, and cultural programmes during major festivals.',
+    details: 'Includes festival Sankalpam during annual Utsavas.',
+    amount: 5001,
+    purpose: 'Special Ceremonies',
+    schedule: 'Festival Days',
+    image: '',
+    isAvailable: true,
+    isPublished: true,
+    sortOrder: 7
+  },
+  {
+    id: 'temple-upkeep',
+    name: 'Jeernoddhara & Temple Upkeep Fund',
+    nameKannada: 'ಜೀರ್ಣೋದ್ಧಾರ ಮತ್ತು ಮಠದ ನಿರ್ವಹಣಾ ನಿಧಿ',
+    category: 'Festivals & Temple Upkeep',
+    description: 'Contribute towards sacred shrine preservation, oil lamps, and peaceful pilgrim amenities at the Mutt.',
+    details: 'Supports long-term temple restoration and upkeep.',
+    amount: 10001,
+    purpose: 'Temple Maintenance',
+    schedule: 'Permanent Upkeep Fund',
+    image: '',
+    isAvailable: true,
+    isPublished: true,
+    sortOrder: 8
+  }
+];
+
+function mapSevaRow(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    nameKannada: row.name_kannada || '',
+    category: row.category || 'Daily & Nitya Sevas',
+    description: row.description || '',
+    details: row.details || '',
+    amount: parseFloat(row.amount) || 0,
+    purpose: row.purpose || 'General Donation',
+    schedule: row.schedule || '',
+    image: row.image || '',
+    isAvailable: row.is_available !== false,
+    isPublished: row.is_published !== false,
+    sortOrder: row.sort_order || 0,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  };
+}
+
+async function ensureDefaultSevasSeeded() {
+  if (db.isPgConnected()) {
+    try {
+      const countRes = await db.query('SELECT COUNT(*)::int AS cnt FROM sevas');
+      if (countRes.rows[0].cnt === 0) {
+        for (const s of DEFAULT_SEVAS) {
+          await db.query(
+            `INSERT INTO sevas (id, name, name_kannada, category, description, details, amount, purpose, schedule, image, is_available, is_published, sort_order)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+             ON CONFLICT (id) DO NOTHING`,
+            [s.id, s.name, s.nameKannada, s.category, s.description, s.details, s.amount, s.purpose, s.schedule, s.image, s.isAvailable, s.isPublished, s.sortOrder]
+          );
+        }
+      }
+      return;
+    } catch (e) {
+      console.warn('Postgres seed sevas notice:', e.message);
+    }
+  }
+  const existing = await readJsonFile('sevas.json', null);
+  if (!existing || !Array.isArray(existing) || existing.length === 0) {
+    await writeJsonFile('sevas.json', DEFAULT_SEVAS);
+  }
+}
+
+async function getSevas(options = {}) {
+  await ensureDefaultSevasSeeded();
+  const { publicOnly = false } = options;
+  if (db.isPgConnected()) {
+    try {
+      const sql = publicOnly
+        ? 'SELECT * FROM sevas WHERE COALESCE(is_published, TRUE) = TRUE ORDER BY sort_order ASC, created_at ASC'
+        : 'SELECT * FROM sevas ORDER BY sort_order ASC, created_at ASC';
+      const res = await db.query(sql);
+      return res.rows.map(mapSevaRow);
+    } catch (e) {
+      console.warn('Postgres getSevas error, using JSON fallback:', e.message);
+    }
+  }
+  const items = await readJsonFile('sevas.json', DEFAULT_SEVAS);
+  const filtered = publicOnly ? items.filter((s) => s.isPublished !== false) : items;
+  return filtered.sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+}
+
+async function createSeva(data) {
+  const id = data.id || `seva-${Date.now()}`;
+  const isAvailable = data.isAvailable !== undefined ? Boolean(data.isAvailable) : true;
+  const isPublished = data.isPublished !== undefined ? Boolean(data.isPublished) : true;
+  if (db.isPgConnected()) {
+    try {
+      const res = await db.query(
+        `INSERT INTO sevas (id, name, name_kannada, category, description, details, amount, purpose, schedule, image, is_available, is_published, sort_order, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+         RETURNING *`,
+        [
+          id,
+          data.name,
+          data.nameKannada || '',
+          data.category || 'Daily & Nitya Sevas',
+          data.description || '',
+          data.details || '',
+          parseFloat(data.amount) || 0,
+          data.purpose || 'General Donation',
+          data.schedule || '',
+          data.image || '',
+          isAvailable,
+          isPublished,
+          parseInt(data.sortOrder || 0, 10)
+        ]
+      );
+      return mapSevaRow(res.rows[0]);
+    } catch (e) {
+      console.warn('Postgres createSeva error:', e.message);
+    }
+  }
+  const items = await readJsonFile('sevas.json', DEFAULT_SEVAS);
+  const newItem = {
+    id,
+    name: data.name,
+    nameKannada: data.nameKannada || '',
+    category: data.category || 'Daily & Nitya Sevas',
+    description: data.description || '',
+    details: data.details || '',
+    amount: parseFloat(data.amount) || 0,
+    purpose: data.purpose || 'General Donation',
+    schedule: data.schedule || '',
+    image: data.image || '',
+    isAvailable,
+    isPublished,
+    sortOrder: parseInt(data.sortOrder || 0, 10),
+    createdAt: new Date().toISOString()
+  };
+  items.push(newItem);
+  await writeJsonFile('sevas.json', items);
+  return newItem;
+}
+
+async function updateSeva(id, data) {
+  if (db.isPgConnected()) {
+    try {
+      const res = await db.query(
+        `UPDATE sevas
+         SET name = COALESCE($1, name),
+             name_kannada = COALESCE($2, name_kannada),
+             category = COALESCE($3, category),
+             description = COALESCE($4, description),
+             details = COALESCE($5, details),
+             amount = COALESCE($6, amount),
+             purpose = COALESCE($7, purpose),
+             schedule = COALESCE($8, schedule),
+             image = COALESCE($9, image),
+             is_available = COALESCE($10, is_available),
+             is_published = COALESCE($11, is_published),
+             sort_order = COALESCE($12, sort_order),
+             updated_at = CURRENT_TIMESTAMP
+         WHERE id = $13
+         RETURNING *`,
+        [
+          data.name ?? null,
+          data.nameKannada ?? null,
+          data.category ?? null,
+          data.description ?? null,
+          data.details ?? null,
+          data.amount !== undefined ? parseFloat(data.amount) : null,
+          data.purpose ?? null,
+          data.schedule ?? null,
+          data.image ?? null,
+          data.isAvailable !== undefined ? Boolean(data.isAvailable) : null,
+          data.isPublished !== undefined ? Boolean(data.isPublished) : null,
+          data.sortOrder !== undefined ? parseInt(data.sortOrder, 10) : null,
+          id
+        ]
+      );
+      if (res.rows.length > 0) return mapSevaRow(res.rows[0]);
+    } catch (e) {
+      console.warn('Postgres updateSeva error:', e.message);
+    }
+  }
+  const items = await readJsonFile('sevas.json', DEFAULT_SEVAS);
+  const idx = items.findIndex((s) => s.id === id);
+  if (idx !== -1) {
+    items[idx] = {
+      ...items[idx],
+      ...data,
+      amount: data.amount !== undefined ? parseFloat(data.amount) : items[idx].amount,
+      updatedAt: new Date().toISOString()
+    };
+    await writeJsonFile('sevas.json', items);
+    return items[idx];
+  }
+  return null;
+}
+
+async function deleteSeva(id) {
+  if (db.isPgConnected()) {
+    try {
+      await db.query('DELETE FROM sevas WHERE id = $1', [id]);
+      return true;
+    } catch (e) {
+      console.warn('Postgres deleteSeva error:', e.message);
+    }
+  }
+  const items = await readJsonFile('sevas.json', DEFAULT_SEVAS);
+  await writeJsonFile('sevas.json', items.filter((s) => s.id !== id));
+  return true;
+}
+
+// =============================================================================
+// 11. AUDIT LOGS
+// =============================================================================
+async function getAuditLogs(limit = 200) {
+  if (db.isPgConnected()) {
+    try {
+      const res = await db.query('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT $1', [limit]);
+      return res.rows.map((r) => ({
+        id: r.id,
+        actorUsername: r.actor_username,
+        actorRole: r.actor_role,
+        action: r.action,
+        module: r.module,
+        targetId: r.target_id,
+        details: r.details,
+        createdAt: r.created_at
+      }));
+    } catch (e) {
+      console.warn('Postgres getAuditLogs error, using JSON fallback:', e.message);
+    }
+  }
+  const logs = await readJsonFile('audit_logs.json', []);
+  return logs.slice(0, limit);
+}
+
+async function createAuditLog(entry) {
+  const id = `audit-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  const record = {
+    id,
+    actorUsername: entry.actorUsername || 'system',
+    actorRole: entry.actorRole || 'admin',
+    action: entry.action || 'ACTION',
+    module: entry.module || 'system',
+    targetId: entry.targetId ? String(entry.targetId) : '',
+    details: entry.details || '',
+    createdAt: new Date().toISOString()
+  };
+  if (db.isPgConnected()) {
+    try {
+      await db.query(
+        `INSERT INTO audit_logs (id, actor_username, actor_role, action, module, target_id, details, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, CURRENT_TIMESTAMP)`,
+        [record.id, record.actorUsername, record.actorRole, record.action, record.module, record.targetId, record.details]
+      );
+      return record;
+    } catch (e) {
+      console.warn('Postgres createAuditLog error:', e.message);
+    }
+  }
+  const logs = await readJsonFile('audit_logs.json', []);
+  logs.unshift(record);
+  await writeJsonFile('audit_logs.json', logs.slice(0, 500));
+  return record;
+}
+
 // Bulk insert for Excel Import
 async function bulkInsertRecords(type, records) {
   const inserted = [];
@@ -1248,6 +1639,14 @@ module.exports = {
   // Settings
   getSettings,
   updateSettings,
+  // Sevas
+  getSevas,
+  createSeva,
+  updateSeva,
+  deleteSeva,
+  // Audit Logs
+  getAuditLogs,
+  createAuditLog,
   // Bulk
   bulkInsertRecords
 };

@@ -1,64 +1,165 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useRef, useEffect } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { TEMPLE_INFO } from '../config/templeConfig';
-import Navbar from './Navbar';
+import { SearchIcon } from './Icons';
 import ThemeToggle from './ThemeToggle';
 
 const LANGUAGES = [
-  { code: 'kn', name: 'ಕನ್ನಡ', label: 'ಕನ್ನಡ (Kannada)' },
-  { code: 'en', name: 'EN', label: 'English' },
-  { code: 'sa', name: 'संस्कृतम्', label: 'संस्कृतम् (Sanskrit)' },
-  { code: 'te', name: 'తెలుగు', label: 'తెలుగు (Telugu)' },
+  { code: 'kn', label: 'ಕನ್ನಡ' },
+  { code: 'en', label: 'English' },
+  { code: 'sa', label: 'संस्कृतम्' },
+  { code: 'te', label: 'తెలుగు' },
 ];
 
 export default function Header() {
+  const navigate = useNavigate();
   const { currentLanguage, changeLanguage, t } = useLanguage();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef(null);
+
+  const closeMobileMenu = () => setMobileMenuOpen(false);
+
+  useEffect(() => {
+    if (searchOpen && searchInputRef.current) {
+      searchInputRef.current.focus();
+    }
+  }, [searchOpen]);
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    setSearchOpen(false);
+    setMobileMenuOpen(false);
+    if (q) {
+      navigate(`/activities?q=${encodeURIComponent(q)}`);
+    } else {
+      navigate('/activities');
+    }
+  };
 
   return (
-    <header role="banner" className="site-header site-header-sticky">
+    <header role="banner" className="site-header site-header-sticky sringeri-header">
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
 
-      {/* Compact Sticky Main Math Banner (Replaces top maroon strip + tall static banner) */}
-      <div className="banner-wrapper">
-        <div className="banner-container banner-compact" aria-label="Math Header Masthead">
-          <Link to="/" className="banner-brand-link" aria-label={t('heroTitle')}>
-            <img
-              src={TEMPLE_INFO.sealImage}
-              alt="Kolar Sringeri Sri Shankara Math Emblem"
-              className="banner-seal-img"
-            />
-            <div className="banner-brand-text">
-              <span className="banner-brand-title">{t('heroTitle')}</span>
-              <span className="banner-brand-subtitle">{t('topBarWelcome')}</span>
-            </div>
-          </Link>
+      <div className="sringeri-header-inner">
+        {/* Left: Emblem + Two-Line Stacked Traditional Masthead */}
+        <Link to="/" className="sringeri-brand" aria-label={t('heroTitle')} onClick={closeMobileMenu}>
+          <img
+            src={TEMPLE_INFO.sealImage}
+            alt="Kolar Sringeri Sri Shankara Math Emblem"
+            className="sringeri-seal"
+          />
+          <div className="sringeri-brand-text">
+            <span className="sringeri-brand-lineage">{t('topBarWelcome')}</span>
+            <span className="sringeri-brand-title">{t('heroTitle')}</span>
+          </div>
+        </Link>
 
-          <div className="banner-controls">
-            <div className="language-switcher" role="group" aria-label="Select language">
+        {/* Right: Single-Row Navigation + Search + Language & Theme Controls */}
+        <div className="sringeri-right-cluster">
+          <nav role="navigation" aria-label="Main Navigation" className="sringeri-nav">
+            <ul className={`sringeri-nav-list ${mobileMenuOpen ? 'open' : ''}`}>
+              <li>
+                <NavLink to="/" end className={({ isActive }) => `sringeri-nav-link ${isActive ? 'active' : ''}`} onClick={closeMobileMenu}>
+                  {t('home')}
+                </NavLink>
+              </li>
+              <li>
+                <NavLink to="/activities" className={({ isActive }) => `sringeri-nav-link ${isActive ? 'active' : ''}`} onClick={closeMobileMenu}>
+                  {t('activitiesAndAnnouncements')}
+                </NavLink>
+              </li>
+              <li>
+                <NavLink to="/donation" className={({ isActive }) => `sringeri-nav-link ${isActive ? 'active' : ''}`} onClick={closeMobileMenu}>
+                  {t('donationNav')}
+                </NavLink>
+              </li>
+              <li>
+                <NavLink to="/contact" className={({ isActive }) => `sringeri-nav-link ${isActive ? 'active' : ''}`} onClick={closeMobileMenu}>
+                  {t('contact')}
+                </NavLink>
+              </li>
+              <li>
+                <NavLink to="/admin" className={({ isActive }) => `sringeri-nav-link ${isActive ? 'active' : ''}`} onClick={closeMobileMenu}>
+                  {t('adminPanel')}
+                </NavLink>
+              </li>
+            </ul>
+          </nav>
+
+          <div className="sringeri-utility-controls">
+            <button
+              type="button"
+              className="sringeri-search-btn"
+              onClick={() => setSearchOpen((prev) => !prev)}
+              aria-expanded={searchOpen}
+              aria-label={t('searchLabel') || 'Search'}
+              title={t('searchLabel') || 'Search'}
+            >
+              <SearchIcon size={17} />
+            </button>
+
+            <label htmlFor="header-lang-select" className="sr-only">Select Language</label>
+            <select
+              id="header-lang-select"
+              className="sringeri-lang-select"
+              value={currentLanguage}
+              onChange={(e) => changeLanguage(e.target.value)}
+              aria-label="Select language"
+            >
               {LANGUAGES.map((lang) => (
-                <button
-                  key={lang.code}
-                  type="button"
-                  className={`lang-btn ${currentLanguage === lang.code ? 'active' : ''}`}
-                  onClick={() => changeLanguage(lang.code)}
-                  title={lang.label}
-                  aria-label={`Switch to ${lang.label}`}
-                  aria-pressed={currentLanguage === lang.code}
-                >
-                  {lang.name}
-                </button>
+                <option key={lang.code} value={lang.code}>
+                  {lang.label}
+                </option>
               ))}
-            </div>
+            </select>
+
             <ThemeToggle />
+
+            <button
+              type="button"
+              className="sringeri-mobile-toggle"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            >
+              {mobileMenuOpen ? '✕' : '☰'}
+            </button>
           </div>
         </div>
-      </div>
 
-      {/* Slim Sticky Navigation */}
-      <Navbar />
+        {/* Compact Expandable Search Popover */}
+        {searchOpen && (
+          <form className="sringeri-search-popover" onSubmit={handleSearchSubmit} role="search">
+            <label htmlFor="header-search-input" className="sr-only">{t('searchLabel') || 'Search'}</label>
+            <input
+              id="header-search-input"
+              ref={searchInputRef}
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t('searchPlaceholder') || 'Search activities & notices...'}
+              className="form-input sringeri-search-input"
+            />
+            <button type="submit" className="btn btn-primary btn-sm">
+              {t('searchLabel') || 'Search'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setSearchOpen(false)}
+              aria-label="Close search"
+            >
+              ✕
+            </button>
+          </form>
+        )}
+      </div>
     </header>
   );
 }

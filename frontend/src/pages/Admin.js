@@ -3,7 +3,51 @@ import MediaModal from '../components/MediaModal';
 import ReceiptModal from '../components/ReceiptModal';
 import ThemeToggle from '../components/ThemeToggle';
 import API_BASE from '../config/api';
+import { SEVA_CATEGORIES } from '../config/templeConfig';
 import { compressImageFile, compressImageFiles } from '../utils/imageUtils';
+
+const PERMISSION_MODULES = [
+  { key: 'sevas', label: 'Seva Management', actions: ['view', 'add', 'edit', 'publish', 'delete'] },
+  { key: 'activities', label: 'Activities', actions: ['view', 'add', 'edit', 'delete'] },
+  { key: 'announcements', label: 'Announcements & Notices', actions: ['view', 'add', 'edit', 'publish', 'delete'] },
+  { key: 'banners', label: 'Banner Images', actions: ['view', 'add', 'edit', 'delete'] },
+  { key: 'donations', label: 'Donations & Income', actions: ['view', 'add', 'edit', 'delete', 'manage'] },
+  { key: 'expenses', label: 'Expenses', actions: ['view', 'add', 'edit', 'delete'] },
+  { key: 'reports', label: 'Reports & Exports', actions: ['view', 'manage'] },
+  { key: 'settings', label: 'Website Settings', actions: ['view', 'manage'] },
+  { key: 'users', label: 'Admin Accounts', actions: ['view', 'add', 'edit', 'delete', 'manage'] },
+  { key: 'audit_logs', label: 'Audit Logs', actions: ['view'] }
+];
+
+const DEFAULT_ADMIN_PERMISSIONS = {
+  sevas: { view: true, add: true, edit: true, publish: true, delete: false },
+  activities: { view: true, add: true, edit: true, delete: false },
+  announcements: { view: true, add: true, edit: true, publish: true, delete: false },
+  banners: { view: true, add: true, edit: true, delete: false },
+  donations: { view: true, add: true, edit: false, delete: false, manage: false },
+  expenses: { view: true, add: true, edit: false, delete: false },
+  reports: { view: true, manage: false },
+  settings: { view: false, manage: false },
+  users: { view: false, add: false, edit: false, delete: false, manage: false },
+  audit_logs: { view: false }
+};
+
+function getAuthToken() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem('authData') || '{}');
+    return parsed.token || '';
+  } catch (e) {
+    return '';
+  }
+}
+
+function getAuthHeaders(isJson = true) {
+  const token = getAuthToken();
+  const headers = {};
+  if (isJson) headers['Content-Type'] = 'application/json';
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  return headers;
+}
 
 export default function Admin() {
   // Navigation & UI states
@@ -24,6 +68,21 @@ export default function Admin() {
   const itemsPerPage = 8;
 
   // Data states
+  const [sevas, setSevas] = useState([]);
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem('authData') || '{}');
+      return {
+        username: parsed.username || '',
+        name: parsed.name || 'Administrator',
+        role: parsed.role || (parsed.username === 'admin' ? 'super_admin' : 'admin'),
+        permissions: parsed.permissions || {}
+      };
+    } catch (e) {
+      return { username: '', name: 'Administrator', role: 'admin', permissions: {} };
+    }
+  });
   const [activities, setActivities] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
   const [bannerImages, setBannerImages] = useState([]);
@@ -33,7 +92,29 @@ export default function Admin() {
   const [expenses, setExpenses] = useState([]);
   const [settings, setSettings] = useState({});
 
+  const isSuperAdmin = currentUser.username === 'admin' || currentUser.role === 'super_admin' || currentUser.role === 'Super Admin';
+  const can = useCallback((mod, action = 'view') => {
+    if (isSuperAdmin) return true;
+    const modPerms = currentUser.permissions && currentUser.permissions[mod];
+    if (!modPerms || typeof modPerms !== 'object') return false;
+    return Boolean(modPerms[action] || modPerms.manage);
+  }, [isSuperAdmin, currentUser.permissions]);
+
   // Form states
+  const [sevaForm, setSevaForm] = useState({
+    name: '',
+    nameKannada: '',
+    category: 'Daily & Nitya Sevas',
+    amount: '',
+    purpose: 'General Donation',
+    schedule: '',
+    description: '',
+    details: '',
+    isAvailable: true,
+    isPublished: true,
+    sortOrder: 0,
+    images: []
+  });
   const [activityForm, setActivityForm] = useState({ title: '', fromDate: '', toDate: '', timings: '', venue: '', description: '', images: [] });
   const [announcementForm, setAnnouncementForm] = useState({ title: '', fromDate: '', toDate: '', timings: '', venue: '', priority: 'General', isPinned: false, isPublished: true, description: '', images: [] });
   const [bannerForm, setBannerForm] = useState({ title: '', description: '', images: [] });
@@ -54,7 +135,8 @@ export default function Admin() {
     name: '',
     email: '',
     phone: '',
-    role: 'Admin',
+    role: 'admin',
+    permissions: DEFAULT_ADMIN_PERMISSIONS,
     status: 'active'
   });
 
@@ -95,7 +177,9 @@ export default function Admin() {
   const loadAllData = useCallback(async () => {
     setLoading(true);
     try {
-      const [activitiesRes, announcementsRes, bannerRes, contactRes, donationsRes, incomeRes, expensesRes, settingsRes, profileRes, adminsRes] = await Promise.all([
+      const authHeaders = getAuthHeaders(false);
+      const [sevasRes, activitiesRes, announcementsRes, bannerRes, contactRes, donationsRes, incomeRes, expensesRes, settingsRes, profileRes, meRes] = await Promise.all([
+        fetch(`${API_BASE}/sevas?all=true`),
         fetch(`${API_BASE}/activities`),
         fetch(`${API_BASE}/announcements`),
         fetch(`${API_BASE}/banner-images`),
@@ -105,10 +189,11 @@ export default function Admin() {
         fetch(`${API_BASE}/expenses`),
         fetch(`${API_BASE}/settings`),
         fetch(`${API_BASE}/admin/profile`),
-        fetch(`${API_BASE}/admins`)
+        getAuthToken() ? fetch(`${API_BASE}/auth/me`, { headers: authHeaders }) : Promise.resolve(null)
       ]);
 
-      const [activitiesData, announcementsData, bannerData, contactData, donationsData, incomeData, expensesData, settingsData, profileData, adminsData] = await Promise.all([
+      const [sevasData, activitiesData, announcementsData, bannerData, contactData, donationsData, incomeData, expensesData, settingsData, profileData] = await Promise.all([
+        sevasRes.ok ? sevasRes.json() : [],
         activitiesRes.json(),
         announcementsRes.json(),
         bannerRes.json(),
@@ -117,10 +202,40 @@ export default function Admin() {
         incomeRes.json(),
         expensesRes.json(),
         settingsRes.json(),
-        profileRes.json(),
-        adminsRes.json()
+        profileRes.json()
       ]);
 
+      let liveUser = null;
+      if (meRes && meRes.ok) {
+        liveUser = await meRes.json();
+        setCurrentUser({
+          username: liveUser.username || '',
+          name: liveUser.name || 'Administrator',
+          role: liveUser.role || 'admin',
+          permissions: liveUser.permissions || {}
+        });
+      }
+
+      const superUser = liveUser
+        ? (liveUser.username === 'admin' || liveUser.role === 'super_admin' || liveUser.role === 'Super Admin')
+        : isSuperAdmin;
+
+      if (superUser && getAuthToken()) {
+        const [adminsRes, logsRes] = await Promise.all([
+          fetch(`${API_BASE}/admins`, { headers: authHeaders }),
+          fetch(`${API_BASE}/audit-logs?limit=200`, { headers: authHeaders })
+        ]);
+        if (adminsRes.ok) {
+          const adminsData = await adminsRes.json();
+          setAdminUsers(Array.isArray(adminsData) ? adminsData : []);
+        }
+        if (logsRes.ok) {
+          const logsData = await logsRes.json();
+          setAuditLogs(Array.isArray(logsData) ? logsData : []);
+        }
+      }
+
+      setSevas(Array.isArray(sevasData) ? sevasData : []);
       setActivities(Array.isArray(activitiesData) ? activitiesData : []);
       setAnnouncements(Array.isArray(announcementsData) ? announcementsData : []);
       setBannerImages(Array.isArray(bannerData) ? bannerData : []);
@@ -130,11 +245,11 @@ export default function Admin() {
       setExpenses(Array.isArray(expensesData) ? expensesData : []);
       setSettings(settingsData || {});
       setSettingsForm(settingsData || {});
-      setProfileForm({ name: profileData?.name || 'Admin', email: profileData?.email || 'admin@kolarshankaramutt.org' });
-      setAdminUsers(Array.isArray(adminsData) ? adminsData : []);
+      setProfileForm({ name: (liveUser && liveUser.name) || profileData?.name || 'Admin', email: (liveUser && liveUser.email) || profileData?.email || 'admin@kolarshankaramutt.org' });
     } catch (error) {
       console.error('Error loading data:', error);
       showMessage('error', 'Failed to load initial data from server.');
+      setSevas([]);
       setActivities([]);
       setAnnouncements([]);
       setBannerImages([]);
@@ -146,7 +261,7 @@ export default function Admin() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isSuperAdmin]);
 
   useEffect(() => {
     loadAllData();
@@ -182,6 +297,7 @@ export default function Admin() {
   // Bulk selection functions
   const getDataByType = useCallback((dataType) => {
     switch (dataType) {
+      case 'sevas': return sevas;
       case 'activities': return activities;
       case 'announcements': return announcements;
       case 'banners':
@@ -193,7 +309,7 @@ export default function Admin() {
       case 'messages': return contactMessages;
       default: return [];
     }
-  }, [activities, announcements, bannerImages, income, expenses, donations, contactMessages]);
+  }, [sevas, activities, announcements, bannerImages, income, expenses, donations, contactMessages]);
 
   const handleSelectAll = (dataType) => {
     const data = getDataByType(dataType);
@@ -295,7 +411,7 @@ export default function Admin() {
 
         return fetch(`${API_BASE}/${currentBulkType}/${id}`, {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders(true),
           body: JSON.stringify(updateData)
         });
       });
@@ -344,7 +460,7 @@ export default function Admin() {
       const method = editingItem ? 'PUT' : 'POST';
       const url = editingItem ? `${API_BASE}/${endpoint}/${editingItem.id}` : `${API_BASE}/${endpoint}`;
       
-      const response = await fetch(url, { method, body: data });
+      const response = await fetch(url, { method, headers: getAuthHeaders(false), body: data });
       const result = await response.json();
 
       if (response.ok) {
@@ -367,12 +483,13 @@ export default function Admin() {
     
     setLoading(true);
     try {
-      const response = await fetch(`${API_BASE}/${endpoint}/${id}`, { method: 'DELETE' });
+      const response = await fetch(`${API_BASE}/${endpoint}/${id}`, { method: 'DELETE', headers: getAuthHeaders(false) });
       if (response.ok) {
         showMessage('success', `${itemType} deleted successfully!`);
         loadAllData();
       } else {
-        showMessage('error', `Failed to delete ${itemType}`);
+        const errData = await response.json().catch(() => ({}));
+        showMessage('error', errData.error || `Failed to delete ${itemType}`);
       }
     } catch (error) {
       showMessage('error', `Failed to delete ${itemType}`);
@@ -387,7 +504,7 @@ export default function Admin() {
     try {
       const response = await fetch(`${API_BASE}/${endpoint}/${item.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         body: JSON.stringify({ ...item, status: newStatus })
       });
       if (response.ok) {
@@ -408,17 +525,40 @@ export default function Admin() {
     try {
       const response = await fetch(`${API_BASE}/announcements/${item.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         body: JSON.stringify(patch)
       });
       if (response.ok) {
         showMessage('success', successMsg);
         loadAllData();
       } else {
-        showMessage('error', 'Failed to update notice');
+        const errData = await response.json().catch(() => ({}));
+        showMessage('error', errData.error || 'Failed to update notice');
       }
     } catch (err) {
       showMessage('error', 'Failed to update notice');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleQuickToggleSeva = async (item, patch, successMsg) => {
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_BASE}/sevas/${item.id}`, {
+        method: 'PUT',
+        headers: getAuthHeaders(true),
+        body: JSON.stringify(patch)
+      });
+      if (response.ok) {
+        showMessage('success', successMsg);
+        loadAllData();
+      } else {
+        const errData = await response.json().catch(() => ({}));
+        showMessage('error', errData.error || 'Failed to update Seva');
+      }
+    } catch (err) {
+      showMessage('error', 'Failed to update Seva');
     } finally {
       setLoading(false);
     }
@@ -429,7 +569,35 @@ export default function Admin() {
     setEditingItem(item);
     setShowModal(true);
     
-    if (type === 'activity') {
+    if (type === 'seva') {
+      setSevaForm(item ? {
+        name: item.name || '',
+        nameKannada: item.nameKannada || '',
+        category: item.category || 'Daily & Nitya Sevas',
+        amount: item.amount !== undefined ? String(item.amount) : '',
+        purpose: item.purpose || 'General Donation',
+        schedule: item.schedule || '',
+        description: item.description || '',
+        details: item.details || '',
+        isAvailable: item.isAvailable !== false,
+        isPublished: item.isPublished !== false,
+        sortOrder: item.sortOrder || 0,
+        images: []
+      } : {
+        name: '',
+        nameKannada: '',
+        category: 'Daily & Nitya Sevas',
+        amount: '',
+        purpose: 'General Donation',
+        schedule: '',
+        description: '',
+        details: '',
+        isAvailable: true,
+        isPublished: true,
+        sortOrder: sevas.length + 1,
+        images: []
+      });
+    } else if (type === 'activity') {
       setActivityForm(item ? { ...item, timings: item.timings || '', venue: item.venue || '', images: [] } : { title: '', fromDate: '', toDate: '', timings: '', venue: '', description: '', images: [] });
     } else if (type === 'announcement') {
       setAnnouncementForm(item ? {
@@ -494,7 +662,7 @@ export default function Admin() {
     try {
       const response = await fetch(`${API_BASE}/admin/change-password`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         body: JSON.stringify({ currentPassword: passwordForm.currentPassword, newPassword: passwordForm.newPassword })
       });
       
@@ -518,7 +686,7 @@ export default function Admin() {
     try {
       const response = await fetch(`${API_BASE}/admin/update-profile`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         body: JSON.stringify(profileForm)
       });
       
@@ -554,7 +722,7 @@ export default function Admin() {
         }
       }
 
-      const response = await fetch(`${API_BASE}/settings/background`, { method: 'PUT', body: data });
+      const response = await fetch(`${API_BASE}/settings/background`, { method: 'PUT', headers: getAuthHeaders(false), body: data });
       const result = await response.json();
       
       if (response.ok) {
@@ -674,7 +842,7 @@ export default function Admin() {
 
   const loadAdminUsers = async () => {
     try {
-      const res = await fetch(`${API_BASE}/admins`);
+      const res = await fetch(`${API_BASE}/admins`, { headers: getAuthHeaders(false) });
       if (res.ok) {
         const data = await res.json();
         setAdminUsers(Array.isArray(data) ? data : []);
@@ -693,7 +861,8 @@ export default function Admin() {
         name: admin.name || '',
         email: admin.email || '',
         phone: admin.phone || '',
-        role: admin.role || 'Admin',
+        role: admin.role || 'admin',
+        permissions: admin.permissions && Object.keys(admin.permissions).length > 0 ? admin.permissions : DEFAULT_ADMIN_PERMISSIONS,
         status: admin.status || 'active'
       });
     } else {
@@ -704,7 +873,8 @@ export default function Admin() {
         name: '',
         email: '',
         phone: '',
-        role: 'Admin',
+        role: 'admin',
+        permissions: DEFAULT_ADMIN_PERMISSIONS,
         status: 'active'
       });
     }
@@ -721,6 +891,7 @@ export default function Admin() {
           email: adminUserForm.email,
           phone: adminUserForm.phone,
           role: adminUserForm.role,
+          permissions: adminUserForm.permissions,
           status: adminUserForm.status
         };
         if (adminUserForm.password && adminUserForm.password.trim().length >= 6) {
@@ -728,13 +899,14 @@ export default function Admin() {
         }
         const res = await fetch(`${API_BASE}/admins/${editingAdminUser.id || editingAdminUser.username}`, {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders(true),
           body: JSON.stringify(payload)
         });
         if (res.ok) {
           showMessage('success', 'Admin user updated successfully');
           setShowAdminUserModal(false);
           loadAdminUsers();
+          loadAllData();
         } else {
           const errData = await res.json();
           showMessage('error', errData.error || 'Failed to update admin user');
@@ -747,13 +919,14 @@ export default function Admin() {
         }
         const res = await fetch(`${API_BASE}/admins`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders(true),
           body: JSON.stringify(adminUserForm)
         });
         if (res.ok) {
           showMessage('success', 'New administrator created successfully');
           setShowAdminUserModal(false);
           loadAdminUsers();
+          loadAllData();
         } else {
           const errData = await res.json();
           showMessage('error', errData.error || 'Failed to create admin user');
@@ -774,11 +947,13 @@ export default function Admin() {
     setLoading(true);
     try {
       const res = await fetch(`${API_BASE}/admins/${id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: getAuthHeaders(false)
       });
       if (res.ok) {
         showMessage('success', `Administrator "${username}" removed successfully`);
         loadAdminUsers();
+        loadAllData();
       } else {
         const errData = await res.json();
         showMessage('error', errData.error || 'Failed to delete administrator');
@@ -1045,7 +1220,7 @@ export default function Admin() {
                     ))}
                     <td className="erp-td-actions">
                       <div className="erp-action-group">
-                        {type !== 'message' && (
+                        {type !== 'message' && can(dataType === 'banner-images' ? 'banners' : dataType === 'income' ? 'donations' : dataType === 'contact' ? 'announcements' : dataType, 'edit') && (
                           <button 
                             type="button"
                             className="btn btn-sm btn-edit" 
@@ -1055,14 +1230,16 @@ export default function Admin() {
                             Edit
                           </button>
                         )}
-                        <button 
-                          type="button"
-                          className="btn btn-sm btn-delete" 
-                          onClick={() => handleDelete(dataType, item.id, type)}
-                          title="Delete record"
-                        >
-                          Delete
-                        </button>
+                        {can(dataType === 'banner-images' ? 'banners' : dataType === 'income' ? 'donations' : dataType === 'contact' ? 'announcements' : dataType, 'delete') && (
+                          <button 
+                            type="button"
+                            className="btn btn-sm btn-delete" 
+                            onClick={() => handleDelete(dataType, item.id, type)}
+                            title="Delete record"
+                          >
+                            Delete
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -1522,6 +1699,85 @@ export default function Admin() {
 
     const getForm = () => {
       switch (modalType) {
+        case 'seva':
+          return (
+            <form onSubmit={(e) => { e.preventDefault(); handleSubmit('sevas', sevaForm, 'Seva'); }}>
+              <fieldset style={{ border: 'none', padding: 0 }}>
+                <legend className="sr-only">Seva Information</legend>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label htmlFor="seva-name" className="form-label">Seva Name <span className="required-indicator">*</span></label>
+                    <input id="seva-name" type="text" value={sevaForm.name} onChange={(e) => setSevaForm({ ...sevaForm, name: e.target.value })} className="form-input" required />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="seva-name-kn" className="form-label">Kannada Name (ಕನ್ನಡ)</label>
+                    <input id="seva-name-kn" type="text" value={sevaForm.nameKannada} onChange={(e) => setSevaForm({ ...sevaForm, nameKannada: e.target.value })} className="form-input" placeholder="ಉದಾ: ಪಂಚಾಮೃತ ಅಭಿಷೇಕ" />
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label htmlFor="seva-category" className="form-label">Category <span className="required-indicator">*</span></label>
+                    <select id="seva-category" value={sevaForm.category} onChange={(e) => setSevaForm({ ...sevaForm, category: e.target.value })} className="form-select">
+                      {SEVA_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat}>{cat}</option>
+                      ))}
+                      <option value="Special Sevas">Special Sevas</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="seva-amount" className="form-label">Amount (₹) <span className="required-indicator">*</span></label>
+                    <input id="seva-amount" type="number" min="1" step="1" value={sevaForm.amount} onChange={(e) => setSevaForm({ ...sevaForm, amount: e.target.value })} className="form-input" required />
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label htmlFor="seva-schedule" className="form-label">Date / Schedule</label>
+                    <input id="seva-schedule" type="text" placeholder="e.g. Daily · 08:30 AM or Every Friday" value={sevaForm.schedule} onChange={(e) => setSevaForm({ ...sevaForm, schedule: e.target.value })} className="form-input" />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="seva-purpose" className="form-label">Accounting Purpose</label>
+                    <select id="seva-purpose" value={sevaForm.purpose} onChange={(e) => setSevaForm({ ...sevaForm, purpose: e.target.value })} className="form-select">
+                      <option value="General Donation">General Donation</option>
+                      <option value="Annadanam Seva">Annadanam Seva</option>
+                      <option value="Temple Maintenance">Temple Maintenance</option>
+                      <option value="Spiritual Programs">Spiritual Programs</option>
+                      <option value="Educational Activities">Educational Activities</option>
+                      <option value="Special Ceremonies">Special Ceremonies</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label htmlFor="seva-desc" className="form-label">Short Description <span className="required-indicator">*</span></label>
+                  <textarea id="seva-desc" value={sevaForm.description} onChange={(e) => setSevaForm({ ...sevaForm, description: e.target.value })} className="form-textarea" rows="3" required />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="seva-details" className="form-label">Detailed Information (Optional)</label>
+                  <textarea id="seva-details" value={sevaForm.details} onChange={(e) => setSevaForm({ ...sevaForm, details: e.target.value })} className="form-textarea" rows="2" placeholder="Sankalpam, Prasada, or devotee instructions" />
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label htmlFor="seva-img" className="form-label">Seva Image (Optional)</label>
+                    <input id="seva-img" type="file" accept="image/*" onChange={(e) => setSevaForm({ ...sevaForm, images: Array.from(e.target.files) })} className="form-input" />
+                  </div>
+                  <div className="form-group" style={{ justifyContent: 'flex-end' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', padding: '4px 0' }}>
+                      <input type="checkbox" checked={sevaForm.isAvailable !== false} onChange={(e) => setSevaForm({ ...sevaForm, isAvailable: e.target.checked })} style={{ width: '18px', height: '18px', accentColor: 'var(--primary)' }} />
+                      Available for Booking
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', padding: '4px 0' }}>
+                      <input type="checkbox" checked={sevaForm.isPublished !== false} onChange={(e) => setSevaForm({ ...sevaForm, isPublished: e.target.checked })} style={{ width: '18px', height: '18px', accentColor: 'var(--primary)' }} />
+                      Published on Public Website
+                    </label>
+                  </div>
+                </div>
+                <div className="form-actions">
+                  <button type="submit" className="btn btn-primary" disabled={loading}>{loading ? 'Saving...' : editingItem ? 'Update Seva' : 'Add New Seva'}</button>
+                  <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>Cancel</button>
+                </div>
+              </fieldset>
+            </form>
+          );
+
         case 'activity':
           return (
             <form onSubmit={(e) => { e.preventDefault(); handleSubmit('activities', activityForm, 'Activity'); }}>
@@ -1872,6 +2128,8 @@ export default function Admin() {
       case 'income': return ['Admin', 'Transactions', 'Income'];
       case 'expenses': return ['Admin', 'Transactions', 'Expenses'];
       case 'donations': return ['Admin', 'Transactions', 'Donations'];
+      case 'sevas': return ['Admin', 'Masters', 'Seva Management'];
+      case 'audit_logs': return ['Admin', 'Administration', 'Audit Logs'];
       case 'reports': return ['Admin', 'Reports & Statements'];
       case 'approvals': return ['Admin', 'Workflows', 'Approvals'];
       case 'messages': return ['Admin', 'Contact Messages'];
@@ -1892,8 +2150,8 @@ export default function Admin() {
     currentUsername = '';
   }
   const matchedAdminUser = adminUsers.find(u => u.username === currentUsername);
-  const activeAdminDisplayName = matchedAdminUser?.name || profileForm.name || 'Administrator';
-  const activeAdminRole = matchedAdminUser?.role || 'Administrator';
+  const activeAdminDisplayName = matchedAdminUser?.name || currentUser.name || profileForm.name || 'Administrator';
+  const activeAdminRole = isSuperAdmin ? 'Super Admin' : 'Admin';
 
   return (
     <div className="admin-container">
@@ -1942,36 +2200,54 @@ export default function Admin() {
             </div>
             {expandedGroups.masters && (
               <div className="nav-group">
-                <button 
-                  type="button"
-                  className={`nav-item ${activeTab === 'activities' ? 'active' : ''}`}
-                  onClick={() => switchTab('activities')}
-                >
-                  <span className="nav-item-content">
-                    Activities
-                  </span>
-                  <span className="nav-badge">{activities.length}</span>
-                </button>
-                <button 
-                  type="button"
-                  className={`nav-item ${activeTab === 'announcements' ? 'active' : ''}`}
-                  onClick={() => switchTab('announcements')}
-                >
-                  <span className="nav-item-content">
-                    Announcements
-                  </span>
-                  <span className="nav-badge">{announcements.length}</span>
-                </button>
-                <button 
-                  type="button"
-                  className={`nav-item ${activeTab === 'banners' ? 'active' : ''}`}
-                  onClick={() => switchTab('banners')}
-                >
-                  <span className="nav-item-content">
-                    Banner Images
-                  </span>
-                  <span className="nav-badge">{bannerImages.length}</span>
-                </button>
+                {can('sevas', 'view') && (
+                  <button 
+                    type="button"
+                    className={`nav-item ${activeTab === 'sevas' ? 'active' : ''}`}
+                    onClick={() => switchTab('sevas')}
+                  >
+                    <span className="nav-item-content">
+                      Seva Management
+                    </span>
+                    <span className="nav-badge">{sevas.length}</span>
+                  </button>
+                )}
+                {can('activities', 'view') && (
+                  <button 
+                    type="button"
+                    className={`nav-item ${activeTab === 'activities' ? 'active' : ''}`}
+                    onClick={() => switchTab('activities')}
+                  >
+                    <span className="nav-item-content">
+                      Activities
+                    </span>
+                    <span className="nav-badge">{activities.length}</span>
+                  </button>
+                )}
+                {can('announcements', 'view') && (
+                  <button 
+                    type="button"
+                    className={`nav-item ${activeTab === 'announcements' ? 'active' : ''}`}
+                    onClick={() => switchTab('announcements')}
+                  >
+                    <span className="nav-item-content">
+                      Announcements
+                    </span>
+                    <span className="nav-badge">{announcements.length}</span>
+                  </button>
+                )}
+                {can('banners', 'view') && (
+                  <button 
+                    type="button"
+                    className={`nav-item ${activeTab === 'banners' ? 'active' : ''}`}
+                    onClick={() => switchTab('banners')}
+                  >
+                    <span className="nav-item-content">
+                      Banner Images
+                    </span>
+                    <span className="nav-badge">{bannerImages.length}</span>
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -2046,24 +2322,38 @@ export default function Admin() {
           {/* System & User Management */}
           <div className="nav-group">
             <div className="nav-section-title">Administration</div>
-            <button 
-              type="button"
-              className={`nav-item ${activeTab === 'settings' ? 'active' : ''}`}
-              onClick={() => switchTab('settings')}
-            >
-              <span className="nav-item-content">
-                Settings
-              </span>
-            </button>
+            {can('settings', 'view') && (
+              <button 
+                type="button"
+                className={`nav-item ${activeTab === 'settings' ? 'active' : ''}`}
+                onClick={() => switchTab('settings')}
+              >
+                <span className="nav-item-content">
+                  Settings
+                </span>
+              </button>
+            )}
             <button 
               type="button"
               className={`nav-item ${activeTab === 'profile' ? 'active' : ''}`}
               onClick={() => switchTab('profile')}
             >
               <span className="nav-item-content">
-                User Management
+                {isSuperAdmin ? 'User & Role Management' : 'My Profile'}
               </span>
             </button>
+            {isSuperAdmin && (
+              <button 
+                type="button"
+                className={`nav-item ${activeTab === 'audit_logs' ? 'active' : ''}`}
+                onClick={() => switchTab('audit_logs')}
+              >
+                <span className="nav-item-content">
+                  Audit Logs
+                </span>
+                <span className="nav-badge">{auditLogs.length}</span>
+              </button>
+            )}
             <button 
               type="button"
               className="nav-item nav-item-danger"
@@ -2173,15 +2463,91 @@ export default function Admin() {
           {/* TAB 1: DASHBOARD */}
           {activeTab === 'dashboard' && renderDashboard()}
 
+          {/* TAB 1B: SEVA MANAGEMENT (Dynamic Catalog) */}
+          {activeTab === 'sevas' && can('sevas', 'view') && (
+            <div className="card">
+              <div className="card-header">
+                <div>
+                  <h2 className="card-title">Seva Management (Public Seva Catalog)</h2>
+                  <p>Add, edit, price, publish, and manage booking availability for Sevas displayed on the website</p>
+                </div>
+                {can('sevas', 'add') && (
+                  <button type="button" className="btn btn-primary" onClick={() => openModal('seva')}>+ Add New Seva</button>
+                )}
+              </div>
+              {renderDataTable(sevas, 'seva', [
+                {
+                  key: 'name',
+                  label: 'Seva Name',
+                  render: (val, item) => (
+                    <div>
+                      <strong>{val}</strong>
+                      {item.nameKannada && <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{item.nameKannada}</div>}
+                    </div>
+                  )
+                },
+                { key: 'category', label: 'Category', render: (val) => <span className="badge badge-info">{val}</span> },
+                { key: 'amount', label: 'Amount', render: (val) => <strong className="erp-td-amount">₹{parseFloat(val || 0).toLocaleString('en-IN')}</strong> },
+                { key: 'schedule', label: 'Schedule', render: (val) => val || '-' },
+                {
+                  key: 'isAvailable',
+                  label: 'Booking & Visibility',
+                  render: (_, item) => {
+                    const published = item.isPublished !== false;
+                    const available = item.isAvailable !== false;
+                    return (
+                      <div className="erp-action-group">
+                        {can('sevas', 'publish') && (
+                          <button
+                            type="button"
+                            className={`btn btn-sm ${published ? 'btn-success' : 'btn-secondary'}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleQuickToggleSeva(
+                                item,
+                                { isPublished: !published },
+                                published ? 'Seva unpublished from public site' : 'Seva published to public site'
+                              );
+                            }}
+                          >
+                            {published ? 'Published' : 'Unpublished'}
+                          </button>
+                        )}
+                        {can('sevas', 'edit') && (
+                          <button
+                            type="button"
+                            className={`btn btn-sm ${available ? 'btn-primary' : 'btn-outline'}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleQuickToggleSeva(
+                                item,
+                                { isAvailable: !available },
+                                available ? 'Seva marked unavailable for booking' : 'Seva marked available for booking'
+                              );
+                            }}
+                          >
+                            {available ? 'Available' : 'Deactivated'}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  }
+                }
+              ])}
+            </div>
+          )}
+
           {/* TAB 2: ACTIVITIES */}
-          {activeTab === 'activities' && (
+          {activeTab === 'activities' && can('activities', 'view') && (
             <div className="card">
               <div className="card-header">
                 <div>
                   <h2 className="card-title">Spiritual Activities &amp; Events</h2>
                   <p>Manage temple ceremonies, discourses, and special events</p>
                 </div>
-                <button type="button" className="btn btn-primary" onClick={() => openModal('activity')}>+ Add Activity</button>
+                {can('activities', 'add') && (
+                  <button type="button" className="btn btn-primary" onClick={() => openModal('activity')}>+ Add Activity</button>
+                )}
               </div>
               {renderDataTable(activities, 'activity', [
                 { key: 'title', label: 'Title' },
@@ -2473,75 +2839,75 @@ export default function Admin() {
           {/* TAB 11: PROFILE & USER MANAGEMENT (CRUD) */}
           {activeTab === 'profile' && (
             <div>
-              {/* Administrator Accounts CRUD Management */}
-              <div className="card" style={{ marginBottom: 'var(--spacing-xl)' }}>
-                <div className="card-header">
-                  <div>
-                    <h2 className="card-title">Mutt Administrator Accounts (CRUD)</h2>
-                    <p>Create, manage, and update authorized administrative user credentials</p>
+              {/* Administrator Accounts CRUD Management (Super Admin Only) */}
+              {isSuperAdmin && (
+                <div className="card" style={{ marginBottom: 'var(--spacing-xl)' }}>
+                  <div className="card-header">
+                    <div>
+                      <h2 className="card-title">Role-Based User &amp; Permission Management</h2>
+                      <p>Create Admin accounts, assign module/action permissions, and control active access</p>
+                    </div>
+                    <button type="button" className="btn btn-primary" onClick={() => handleOpenAdminModal(null)}>
+                      + Add New Administrator
+                    </button>
                   </div>
-                  <button type="button" className="btn btn-primary" onClick={() => handleOpenAdminModal(null)}>
-                    + Add New Administrator
-                  </button>
-                </div>
 
-                <div className="data-table" style={{ margin: 0 }}>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Administrator Name</th>
-                        <th>Username</th>
-                        <th>Email Address</th>
-                        <th>Phone</th>
-                        <th>Role</th>
-                        <th>Status</th>
-                        <th className="erp-td-actions">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {adminUsers.map(admin => (
-                        <tr key={admin.id || admin.username}>
-                          <td><strong>{admin.name}</strong></td>
-                          <td><code>{admin.username}</code></td>
-                          <td>{admin.email || '-'}</td>
-                          <td>{admin.phone || '-'}</td>
-                          <td>
-                            <span className={`badge ${admin.role === 'Super Admin' ? 'badge-primary' : 'badge-info'}`}>
-                              {admin.role || 'Admin'}
-                            </span>
-                          </td>
-                          <td>
-                            <span className={`status-badge ${(admin.status || 'active').toLowerCase() === 'active' ? 'approved' : 'rejected'}`}>
-                              {admin.status || 'Active'}
-                            </span>
-                          </td>
-                          <td className="erp-td-actions">
-                            <div className="erp-action-group">
-                              <button 
-                                type="button" 
-                                className="btn btn-sm btn-edit"
-                                onClick={() => handleOpenAdminModal(admin)}
-                                title="Edit administrator details"
-                              >
-                                Edit
-                              </button>
-                              <button 
-                                type="button" 
-                                className="btn btn-sm btn-delete"
-                                onClick={() => handleDeleteAdminUser(admin.id || admin.username, admin.username)}
-                                disabled={adminUsers.length <= 1}
-                                title={adminUsers.length <= 1 ? "Cannot delete the sole admin account" : "Delete administrator account"}
-                              >
-                                Delete
-                              </button>
-                            </div>
-                          </td>
+                  <div className="data-table" style={{ margin: 0 }}>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Administrator Name</th>
+                          <th>Username</th>
+                          <th>Email Address</th>
+                          <th>Role</th>
+                          <th>Status</th>
+                          <th className="erp-td-actions">Actions</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {adminUsers.map(admin => (
+                          <tr key={admin.id || admin.username}>
+                            <td><strong>{admin.name}</strong></td>
+                            <td><code>{admin.username}</code></td>
+                            <td>{admin.email || '-'}</td>
+                            <td>
+                              <span className={`badge ${admin.role === 'super_admin' || admin.role === 'Super Admin' ? 'badge-primary' : 'badge-info'}`}>
+                                {admin.role === 'super_admin' || admin.role === 'Super Admin' ? 'Super Admin' : 'Admin'}
+                              </span>
+                            </td>
+                            <td>
+                              <span className={`status-badge ${(admin.status || 'active').toLowerCase() === 'active' ? 'approved' : 'rejected'}`}>
+                                {admin.status || 'Active'}
+                              </span>
+                            </td>
+                            <td className="erp-td-actions">
+                              <div className="erp-action-group">
+                                <button 
+                                  type="button" 
+                                  className="btn btn-sm btn-edit"
+                                  onClick={() => handleOpenAdminModal(admin)}
+                                  title="Edit administrator details and permissions"
+                                >
+                                  Edit / Permissions
+                                </button>
+                                <button 
+                                  type="button" 
+                                  className="btn btn-sm btn-delete"
+                                  onClick={() => handleDeleteAdminUser(admin.id || admin.username, admin.username)}
+                                  disabled={admin.username === 'admin' || adminUsers.length <= 1}
+                                  title={admin.username === 'admin' ? "Primary Super Admin cannot be deleted" : "Delete administrator account"}
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Personal Profile & Password Settings */}
               <div className="erp-profile-grid">
@@ -2601,6 +2967,55 @@ export default function Admin() {
               </div>
             </div>
           )}
+
+          {/* TAB 12: AUDIT LOGS (Super Admin Only) */}
+          {activeTab === 'audit_logs' && isSuperAdmin && (
+            <div className="card">
+              <div className="card-header">
+                <div>
+                  <h2 className="card-title">Administrative Audit Logs</h2>
+                  <p>Chronological record of logins, Seva updates, content changes, and role/permission assignments</p>
+                </div>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={loadAllData}>
+                  Refresh Logs
+                </button>
+              </div>
+              <div className="data-table" style={{ margin: 0 }}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Timestamp</th>
+                      <th>User</th>
+                      <th>Role</th>
+                      <th>Module</th>
+                      <th>Action</th>
+                      <th>Details</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {auditLogs.length > 0 ? auditLogs.map((log) => (
+                      <tr key={log.id}>
+                        <td style={{ whiteSpace: 'nowrap', fontSize: '0.82rem' }}>
+                          {log.createdAt ? new Date(log.createdAt).toLocaleString('en-IN') : '-'}
+                        </td>
+                        <td><strong>{log.actorUsername}</strong></td>
+                        <td><span className="badge badge-info">{log.actorRole}</span></td>
+                        <td><code>{log.module}</code></td>
+                        <td><span className="badge badge-warning">{log.action}</span></td>
+                        <td>{log.details || '-'}</td>
+                      </tr>
+                    )) : (
+                      <tr>
+                        <td colSpan={6} style={{ textAlign: 'center', padding: '28px', color: 'var(--text-muted)' }}>
+                          No audit entries recorded yet.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       </main>
 
@@ -2616,7 +3031,7 @@ export default function Admin() {
           aria-modal="true"
           aria-labelledby="admin-user-modal-title"
         >
-          <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '540px' }}>
+          <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '680px' }}>
             <button 
               type="button" 
               className="modal-close-btn" 
@@ -2702,14 +3117,13 @@ export default function Admin() {
                 <div className="form-group">
                   <label className="form-label">Administrative Role</label>
                   <select 
-                    value={adminUserForm.role} 
+                    value={adminUserForm.role === 'super_admin' || adminUserForm.role === 'Super Admin' ? 'super_admin' : 'admin'} 
                     onChange={(e) => setAdminUserForm({...adminUserForm, role: e.target.value})} 
                     className="form-select"
+                    disabled={editingAdminUser && editingAdminUser.username === 'admin'}
                   >
-                    <option value="Admin">Admin</option>
-                    <option value="Super Admin">Super Admin</option>
-                    <option value="Seva Manager">Seva Manager</option>
-                    <option value="Accounts Officer">Accounts Officer</option>
+                    <option value="admin">Admin (Permission-Scoped)</option>
+                    <option value="super_admin">Super Admin (Full System Access)</option>
                   </select>
                 </div>
 
@@ -2719,12 +3133,63 @@ export default function Admin() {
                     value={adminUserForm.status} 
                     onChange={(e) => setAdminUserForm({...adminUserForm, status: e.target.value})} 
                     className="form-select"
+                    disabled={editingAdminUser && editingAdminUser.username === 'admin'}
                   >
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
                   </select>
                 </div>
               </div>
+
+              {adminUserForm.role !== 'super_admin' && adminUserForm.role !== 'Super Admin' && (
+                <div className="form-group" style={{ marginTop: 'var(--spacing-md)' }}>
+                  <label className="form-label">Module &amp; Action Permissions Matrix</label>
+                  <div className="data-table" style={{ maxHeight: '260px', overflowY: 'auto', marginBottom: 0 }}>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Module</th>
+                          <th>Allowed Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {PERMISSION_MODULES.map((mod) => {
+                          const modPerms = (adminUserForm.permissions && adminUserForm.permissions[mod.key]) || {};
+                          return (
+                            <tr key={mod.key}>
+                              <td><strong>{mod.label}</strong></td>
+                              <td>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+                                  {mod.actions.map((act) => (
+                                    <label key={act} style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.82rem', textTransform: 'capitalize', cursor: 'pointer' }}>
+                                      <input
+                                        type="checkbox"
+                                        checked={Boolean(modPerms[act])}
+                                        onChange={(e) => {
+                                          const nextPerms = {
+                                            ...(adminUserForm.permissions || {}),
+                                            [mod.key]: {
+                                              ...modPerms,
+                                              [act]: e.target.checked
+                                            }
+                                          };
+                                          setAdminUserForm({ ...adminUserForm, permissions: nextPerms });
+                                        }}
+                                        style={{ accentColor: 'var(--primary)' }}
+                                      />
+                                      <span>{act}</span>
+                                    </label>
+                                  ))}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
 
               <div className="form-actions" style={{ justifyContent: 'flex-end', marginTop: 'var(--spacing-lg)' }}>
                 <button type="button" className="btn btn-secondary" onClick={() => setShowAdminUserModal(false)}>

@@ -11,7 +11,8 @@ CREATE TABLE IF NOT EXISTS admins (
     password VARCHAR(255) NOT NULL,
     name VARCHAR(255) NOT NULL,
     email VARCHAR(255),
-    role VARCHAR(50) DEFAULT 'Admin',
+    role VARCHAR(50) DEFAULT 'admin',
+    permissions JSONB DEFAULT '{}'::jsonb,
     status VARCHAR(50) DEFAULT 'active',
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     last_password_change TIMESTAMP WITH TIME ZONE,
@@ -116,6 +117,37 @@ CREATE TABLE IF NOT EXISTS settings (
     theme VARCHAR(50) DEFAULT 'traditional',
     om_logo TEXT,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 10. Create Sevas Table
+CREATE TABLE IF NOT EXISTS sevas (
+    id VARCHAR(100) PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    name_kannada VARCHAR(255),
+    category VARCHAR(120) DEFAULT 'Daily & Nitya Sevas',
+    description TEXT,
+    details TEXT,
+    amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    purpose VARCHAR(255) DEFAULT 'General Donation',
+    schedule VARCHAR(255),
+    image TEXT,
+    is_available BOOLEAN DEFAULT TRUE,
+    is_published BOOLEAN DEFAULT TRUE,
+    sort_order INT DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 11. Create Audit Logs Table
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id VARCHAR(100) PRIMARY KEY,
+    actor_username VARCHAR(100) NOT NULL,
+    actor_role VARCHAR(50) NOT NULL,
+    action VARCHAR(100) NOT NULL,
+    module VARCHAR(100) NOT NULL,
+    target_id VARCHAR(100),
+    details TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Create helpful indexes for performance

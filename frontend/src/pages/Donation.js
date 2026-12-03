@@ -1,12 +1,15 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { SearchIcon, ClockIcon, ArrowRightIcon } from '../components/Icons';
 import { TEMPLE_INFO, BANK_DETAILS, SEVA_CATEGORIES, SEVA_CATALOG } from '../config/templeConfig';
+import API_BASE from '../config/api';
+import { getImageUrl } from '../utils/imageUtils';
 
 function Donation() {
   const navigate = useNavigate();
+  const [sevas, setSevas] = useState(SEVA_CATALOG);
   const [formData, setFormData] = useState({
     donorName: '',
     email: '',
@@ -22,14 +25,38 @@ function Donation() {
   const [sortOrder, setSortOrder] = useState('default'); // 'default' | 'amount-asc' | 'amount-desc'
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    let active = true;
+    fetch(`${API_BASE}/sevas`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && Array.isArray(data) && data.length > 0) {
+          setSevas(data);
+        }
+      })
+      .catch(() => {
+        // Fallback silently to static SEVA_CATALOG
+      });
+    return () => { active = false; };
+  }, []);
+
+  const dynamicCategories = useMemo(() => {
+    const cats = new Set(SEVA_CATEGORIES);
+    sevas.forEach((s) => {
+      if (s.category) cats.add(s.category);
+    });
+    return Array.from(cats);
+  }, [sevas]);
+
   const presetAmounts = ['501', '1001', '2501', '5001', '10001'];
 
   const handleSelectSeva = (seva) => {
+    if (seva.isAvailable === false) return;
     if (error) setError('');
     setSelectedSevaId(seva.id);
     setFormData((prev) => ({
       ...prev,
-      purpose: seva.purpose,
+      purpose: seva.purpose || seva.name,
       amount: String(seva.amount),
     }));
     const nameInput = document.getElementById('donor-name');
@@ -40,35 +67,36 @@ function Donation() {
 
   const filteredGroupedSevas = useMemo(() => {
     const q = sevaSearch.trim().toLowerCase();
-    let list = SEVA_CATALOG.filter((seva) => {
+    let list = sevas.filter((seva) => {
       if (selectedCategory !== 'All' && seva.category !== selectedCategory) return false;
       if (!q) return true;
       return (
-        seva.name.toLowerCase().includes(q) ||
-        seva.nameKannada.toLowerCase().includes(q) ||
-        seva.description.toLowerCase().includes(q) ||
-        seva.schedule.toLowerCase().includes(q)
+        (seva.name && seva.name.toLowerCase().includes(q)) ||
+        (seva.nameKannada && seva.nameKannada.toLowerCase().includes(q)) ||
+        (seva.description && seva.description.toLowerCase().includes(q)) ||
+        (seva.details && seva.details.toLowerCase().includes(q)) ||
+        (seva.schedule && seva.schedule.toLowerCase().includes(q))
       );
     });
 
     if (sortOrder === 'amount-asc') {
-      list = [...list].sort((a, b) => a.amount - b.amount);
+      list = [...list].sort((a, b) => (parseFloat(a.amount) || 0) - (parseFloat(b.amount) || 0));
     } else if (sortOrder === 'amount-desc') {
-      list = [...list].sort((a, b) => b.amount - a.amount);
+      list = [...list].sort((a, b) => (parseFloat(b.amount) || 0) - (parseFloat(a.amount) || 0));
     }
 
     if (sortOrder !== 'default') {
       return [{ category: selectedCategory === 'All' ? 'Matching Sevas' : selectedCategory, items: list }];
     }
 
-    return SEVA_CATEGORIES
+    return dynamicCategories
       .filter((cat) => selectedCategory === 'All' || selectedCategory === cat)
       .map((cat) => ({
         category: cat,
         items: list.filter((item) => item.category === cat),
       }))
       .filter((group) => group.items.length > 0);
-  }, [sevaSearch, selectedCategory, sortOrder]);
+  }, [sevas, dynamicCategories, sevaSearch, selectedCategory, sortOrder]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -176,7 +204,7 @@ function Donation() {
               </div>
 
               <div className="seva-category-tabs" role="tablist" aria-label="Seva categories">
-                {['All', ...SEVA_CATEGORIES].map((cat) => (
+                {['All', ...dynamicCategories].map((cat) => (
                   <button
                     key={cat}
                     type="button"
@@ -198,37 +226,50 @@ function Donation() {
                     <ul className="seva-list">
                       {group.items.map((seva) => {
                         const isSelected = selectedSevaId === seva.id;
+                        const isAvail = seva.isAvailable !== false;
                         return (
                           <li
                             key={seva.id}
-                            className={`seva-list-row ${isSelected ? 'is-selected' : ''}`}
+                            className={`seva-list-row ${isSelected ? 'is-selected' : ''} ${!isAvail ? 'is-unavailable' : ''}`}
                           >
+                            {seva.image && (
+                              <div className="seva-row-thumb" aria-hidden="true">
+                                <img src={getImageUrl(seva.image)} alt="" loading="lazy" />
+                              </div>
+                            )}
                             <div className="seva-row-info">
                               <div className="seva-row-header">
                                 <h4 className="seva-row-name">{seva.name}</h4>
-                                <span className="seva-row-kannada">{seva.nameKannada}</span>
+                                {seva.nameKannada && <span className="seva-row-kannada">{seva.nameKannada}</span>}
+                                {!isAvail && <span className="badge badge-danger" style={{ fontSize: '0.7rem' }}>Currently Unavailable</span>}
                               </div>
                               <p className="seva-row-desc">{seva.description}</p>
+                              {seva.details && (
+                                <p className="seva-row-details">{seva.details}</p>
+                              )}
                               <div className="seva-row-meta">
-                                <span className="seva-meta-chip">
-                                  <ClockIcon size={13} />
-                                  <span>{seva.schedule}</span>
-                                </span>
+                                {seva.schedule && (
+                                  <span className="seva-meta-chip">
+                                    <ClockIcon size={13} />
+                                    <span>{seva.schedule}</span>
+                                  </span>
+                                )}
                                 <span className="seva-meta-purpose">{seva.purpose}</span>
                               </div>
                             </div>
 
                             <div className="seva-row-actions">
                               <div className="seva-row-amount">
-                                ₹{seva.amount.toLocaleString('en-IN')}
+                                ₹{(parseFloat(seva.amount) || 0).toLocaleString('en-IN')}
                               </div>
                               <button
                                 type="button"
                                 className={`btn btn-sm seva-book-btn ${isSelected ? 'btn-primary' : 'btn-secondary'}`}
                                 onClick={() => handleSelectSeva(seva)}
+                                disabled={!isAvail}
                               >
-                                <span>{isSelected ? 'Selected ✓' : 'Select Seva'}</span>
-                                {!isSelected && <ArrowRightIcon size={14} />}
+                                <span>{!isAvail ? 'Unavailable' : isSelected ? 'Selected ✓' : 'Select Seva'}</span>
+                                {isAvail && !isSelected && <ArrowRightIcon size={14} />}
                               </button>
                             </div>
                           </li>

@@ -220,6 +220,39 @@ async function ensureSchema() {
       ALTER TABLE announcements ADD COLUMN IF NOT EXISTS is_published BOOLEAN DEFAULT TRUE;
       ALTER TABLE announcements ADD COLUMN IF NOT EXISTS timings VARCHAR(255);
       ALTER TABLE announcements ADD COLUMN IF NOT EXISTS venue VARCHAR(255);
+
+      ALTER TABLE admins ADD COLUMN IF NOT EXISTS permissions JSONB DEFAULT '{}'::jsonb;
+      UPDATE admins SET role = 'super_admin' WHERE username = 'admin' AND (role IS NULL OR role = 'Admin' OR role = 'Super Admin');
+
+      CREATE TABLE IF NOT EXISTS sevas (
+        id VARCHAR(100) PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        name_kannada VARCHAR(255),
+        category VARCHAR(120) DEFAULT 'Daily & Nitya Sevas',
+        description TEXT,
+        details TEXT,
+        amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+        purpose VARCHAR(255) DEFAULT 'General Donation',
+        schedule VARCHAR(255),
+        image TEXT,
+        is_available BOOLEAN DEFAULT TRUE,
+        is_published BOOLEAN DEFAULT TRUE,
+        sort_order INT DEFAULT 0,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS audit_logs (
+        id VARCHAR(100) PRIMARY KEY,
+        actor_username VARCHAR(100) NOT NULL,
+        actor_role VARCHAR(50) NOT NULL,
+        action VARCHAR(100) NOT NULL,
+        module VARCHAR(100) NOT NULL,
+        target_id VARCHAR(100),
+        details TEXT,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs(created_at DESC);
     `);
     console.log('✅ PostgreSQL Schema migrations for UPI and Cash payments verified.');
   } catch (err) {

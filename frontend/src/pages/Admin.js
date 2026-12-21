@@ -3002,7 +3002,7 @@ export default function Admin() {
                         <td><span className="badge badge-info">{log.actorRole}</span></td>
                         <td><code>{log.module}</code></td>
                         <td><span className="badge badge-warning">{log.action}</span></td>
-                        <td>{log.details || '-'}</td>
+                        <td style={{ overflowWrap: 'anywhere', minWidth: '180px' }}>{log.details || '-'}</td>
                       </tr>
                     )) : (
                       <tr>

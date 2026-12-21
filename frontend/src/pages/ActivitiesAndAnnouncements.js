@@ -145,7 +145,7 @@ function ActivitiesAndAnnouncements({ initialTab = 'all' }) {
             </div>
 
             {/* Search Filter */}
-            <div className="seva-search-box" style={{ minWidth: '250px', flex: '0 1 320px' }}>
+            <div className="seva-search-box" style={{ minWidth: 'min(250px, 100%)', flex: '1 1 240px', maxWidth: '360px' }}>
               <SearchIcon size={17} className="seva-search-icon" />
               <label htmlFor="search-unified-feed" className="sr-only">
                 {t('searchLabel') || 'Search'}

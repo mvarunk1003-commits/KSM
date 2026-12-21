@@ -185,7 +185,7 @@ export default function Login() {
             </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: 'var(--spacing-sm) 0 var(--spacing-lg) 0', fontSize: '0.875rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', margin: 'var(--spacing-sm) 0 var(--spacing-lg) 0', fontSize: '0.875rem' }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontWeight: 500 }}>
               <input
                 type="checkbox"

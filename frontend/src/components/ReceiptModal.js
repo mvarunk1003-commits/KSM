@@ -120,7 +120,8 @@ function ReceiptModal({ donation, onClose }) {
             style={{
               width: '100%',
               maxWidth: paperSize === 'A5' ? '620px' : '840px',
-              height: paperSize === 'A5' ? '760px' : '820px',
+              height: paperSize === 'A5' ? 'min(70vh, 760px)' : 'min(72vh, 820px)',
+              minHeight: '360px',
               border: 'none',
               borderRadius: '4px',
               boxShadow: '0 8px 24px rgba(0,0,0,0.3)',

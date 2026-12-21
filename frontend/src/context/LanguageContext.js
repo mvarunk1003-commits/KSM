@@ -197,7 +197,11 @@ export const LanguageProvider = ({ children }) => {
       quickLinks: 'ತ್ವರಿತ ಲಿಂಕ್‌ಗಳು',
       darshanTimings: 'ದರ್ಶನದ ಸಮಯ',
       contactUs: 'ಸಂಪರ್ಕಿಸಿ',
-      footerAbout: 'ಕೋಲಾರ ಶೃಂಗೇರಿ ಶ್ರೀಶಂಕರ ಮಠವು ಜಗದ್ಗುರು ಶ್ರೀ ಆದಿ ಶಂಕರಾಚಾರ್ಯರಿಂದ ಸ್ಥಾಪಿತವಾದ ಅದ್ವೈತ ವೇದಾಂತ ಪರಂಪರೆಯನ್ನು ಎತ್ತಿಹಿಡಿಯುವ ಪವಿತ್ರ ಸಂಸ್ಥೆಯಾಗಿದೆ. ಸನಾತನ ಧರ್ಮ, ವೇದಾಧ್ಯಯನ ಮತ್ತು ಸಮಾಜ ಕಲ್ಯಾಣಕ್ಕೆ ಸಮರ್ಪಿತವಾಗಿದೆ.'
+      footerAbout: 'ಕೋಲಾರ ಶೃಂಗೇರಿ ಶ್ರೀಶಂಕರ ಮಠವು ಜಗದ್ಗುರು ಶ್ರೀ ಆದಿ ಶಂಕರಾಚಾರ್ಯರಿಂದ ಸ್ಥಾಪಿತವಾದ ಅದ್ವೈತ ವೇದಾಂತ ಪರಂಪರೆಯನ್ನು ಎತ್ತಿಹಿಡಿಯುವ ಪವಿತ್ರ ಸಂಸ್ಥೆಯಾಗಿದೆ. ಸನಾತನ ಧರ್ಮ, ವೇದಾಧ್ಯಯನ ಮತ್ತು ಸಮಾಜ ಕಲ್ಯಾಣಕ್ಕೆ ಸಮರ್ಪಿತವಾಗಿದೆ.',
+      installApp: 'ಮೊಬೈಲ್ ಆ್ಯಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ',
+      installAppShort: 'ಆ್ಯಪ್ ಡೌನ್‌ಲೋಡ್',
+      installAppSub: 'ತ್ವರಿತ ದರ್ಶನ, ಪಂಚಾಂಗ ಮತ್ತು ಇ-ಸೇವೆಗಳಿಗಾಗಿ ಹೋಮ್ ಸ್ಕ್ರೀನ್‌ಗೆ ಸೇರಿಸಿ.',
+      installBtn: 'ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ'
     },
 
     // =========================================================================
@@ -351,7 +355,11 @@ export const LanguageProvider = ({ children }) => {
       quickLinks: 'Quick Links',
       darshanTimings: 'Darshan Timings',
       contactUs: 'Contact Us',
-      footerAbout: 'Kolar Sringeri SriShankara Mutt is a sacred institution adhering to the pure Vedic tradition established by Jagadguru Sri Adi Shankaracharya, dedicated to spiritual wisdom, dharma, and community welfare.'
+      footerAbout: 'Kolar Sringeri SriShankara Mutt is a sacred institution adhering to the pure Vedic tradition established by Jagadguru Sri Adi Shankaracharya, dedicated to spiritual wisdom, dharma, and community welfare.',
+      installApp: 'Install Mobile App',
+      installAppShort: 'Get App',
+      installAppSub: 'Add to your home screen for quick Darshan, Panchangam & Seva access.',
+      installBtn: 'Install'
     },
 
     // =========================================================================
@@ -505,7 +513,11 @@ export const LanguageProvider = ({ children }) => {
       quickLinks: 'शीघ्रसम्पर्काः',
       darshanTimings: 'दर्शनसमयाः',
       contactUs: 'सम्पर्कं कुर्वन्तु',
-      footerAbout: 'कोलार शङ्करमठः श्रीमदादिशङ्कराचार्यैः संस्थापितायाः अद्वैतपरम्परायाः पालने तत्परः पवित्रः मठः वर्तते। धर्मरक्षणाय समाजकल्याणाय च समर्पितः।'
+      footerAbout: 'कोलार शङ्करमठः श्रीमदादिशङ्कराचार्यैः संस्थापितायाः अद्वैतपरम्परायाः पालने तत्परः पवित्रः मठः वर्तते। धर्मरक्षणाय समाजकल्याणाय च समर्पितः।',
+      installApp: 'मोबाईल-ऐप स्थापयन्तु',
+      installAppShort: 'ऐप स्थापयन्तु',
+      installAppSub: 'शीघ्रदर्शनाय पञ्चाङ्गाय च गृहपटले स्थापयन्तु।',
+      installBtn: 'स्थापयन्तु'
     },
 
     // =========================================================================
@@ -659,7 +671,11 @@ export const LanguageProvider = ({ children }) => {
       quickLinks: 'త్వరిత లింకులు',
       darshanTimings: 'దర్శన సమయాలు',
       contactUs: 'మమ్మల్ని సంప్రదించండి',
-      footerAbout: 'కోలార శృంగేరి శ్రీశంకర మఠం జగద్గురు శ్రీ ఆది శంకరాచార్యుల అద్వైత వేదాంత పరంపరను పరిరక్షించే పవిత్ర సంస్థ. సనాతన ధర్మం, వేద విద్య మరియు సమాజ సేవకు అంకితమైనది.'
+      footerAbout: 'కోలార శృంగేరి శ్రీశంకర మఠం జగద్గురు శ్రీ ఆది శంకరాచార్యుల అద్వైత వేదాంత పరంపరను పరిరక్షించే పవిత్ర సంస్థ. సనాతన ధర్మం, వేద విద్య మరియు సమాజ సేవకు అంకితమైనది.',
+      installApp: 'మొబైల్ యాప్ ఇన్‌స్టాల్ చేయండి',
+      installAppShort: 'యాప్ డౌన్‌లోడ్',
+      installAppSub: 'త్వరిత దర్శనం, పంచాంగం & సేవల కోసం హోమ్ స్క్రీన్‌కు జోడించండి.',
+      installBtn: 'ఇన్‌స్టాల్'
     }
   };
 

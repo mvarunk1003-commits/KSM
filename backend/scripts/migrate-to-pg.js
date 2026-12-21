@@ -39,21 +39,26 @@ async function migrate() {
     const admins = readJson('admins.json', []);
     console.log(`👤 Migrating ${admins.length} Admins...`);
     for (const a of admins) {
+      const normalizedRole = a.username === 'admin'
+        ? 'super_admin'
+        : (String(a.role || 'admin').toLowerCase().includes('super') ? 'super_admin' : 'admin');
       await db.query(
-        `INSERT INTO admins (username, password, name, email, role, status, created_at, last_password_change, last_updated)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        `INSERT INTO admins (username, password, name, email, role, permissions, status, created_at, last_password_change, last_updated)
+         VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10)
          ON CONFLICT (username) DO UPDATE
          SET password = EXCLUDED.password,
              name = EXCLUDED.name,
              email = EXCLUDED.email,
              role = EXCLUDED.role,
+             permissions = EXCLUDED.permissions,
              status = EXCLUDED.status`,
         [
           a.username,
           a.password,
           a.name,
           a.email || '',
-          a.role || 'Admin',
+          normalizedRole,
+          JSON.stringify(a.permissions || {}),
           a.status || 'active',
           a.createdAt || new Date().toISOString(),
           a.lastPasswordChange || null,
@@ -67,13 +72,15 @@ async function migrate() {
     console.log(`🎉 Migrating ${activities.length} Activities...`);
     for (const act of activities) {
       await db.query(
-        `INSERT INTO activities (id, title, date, from_date, to_date, description, images)
-         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
+        `INSERT INTO activities (id, title, date, from_date, to_date, timings, venue, description, images)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
          ON CONFLICT (id) DO UPDATE
          SET title = EXCLUDED.title,
              date = EXCLUDED.date,
              from_date = EXCLUDED.from_date,
              to_date = EXCLUDED.to_date,
+             timings = EXCLUDED.timings,
+             venue = EXCLUDED.venue,
              description = EXCLUDED.description,
              images = EXCLUDED.images`,
         [
@@ -82,6 +89,8 @@ async function migrate() {
           act.date || '',
           act.fromDate || act.date || '',
           act.toDate || '',
+          act.timings || '',
+          act.venue || '',
           act.description || '',
           JSON.stringify(act.images || [])
         ]
@@ -93,13 +102,18 @@ async function migrate() {
     console.log(`📢 Migrating ${announcements.length} Announcements...`);
     for (const ann of announcements) {
       await db.query(
-        `INSERT INTO announcements (id, title, date, from_date, to_date, description, images)
-         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
+        `INSERT INTO announcements (id, title, date, from_date, to_date, timings, venue, priority, is_pinned, is_published, description, images)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb)
          ON CONFLICT (id) DO UPDATE
          SET title = EXCLUDED.title,
              date = EXCLUDED.date,
              from_date = EXCLUDED.from_date,
              to_date = EXCLUDED.to_date,
+             timings = EXCLUDED.timings,
+             venue = EXCLUDED.venue,
+             priority = EXCLUDED.priority,
+             is_pinned = EXCLUDED.is_pinned,
+             is_published = EXCLUDED.is_published,
              description = EXCLUDED.description,
              images = EXCLUDED.images`,
         [
@@ -108,6 +122,11 @@ async function migrate() {
           ann.date || '',
           ann.fromDate || ann.date || '',
           ann.toDate || '',
+          ann.timings || '',
+          ann.venue || '',
+          ann.priority || 'General',
+          Boolean(ann.isPinned),
+          ann.isPublished !== false,
           ann.description || '',
           JSON.stringify(ann.images || [])
         ]
@@ -165,8 +184,11 @@ async function migrate() {
       const batch = donations.slice(i, i + batchSize);
       for (const d of batch) {
         await db.query(
-          `INSERT INTO donations (id, donor_name, amount, purpose, payment_method, phone, email, address, date, status, receipt_number, created_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+          `INSERT INTO donations (
+             id, donor_name, amount, purpose, payment_method, phone, email, address, date, status, receipt_number,
+             transaction_id, cash_receipt_number, payment_date, amount_received, received_by, remarks, approved_by, approved_at, created_at
+           )
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
            ON CONFLICT (id) DO UPDATE
            SET donor_name = EXCLUDED.donor_name,
                amount = EXCLUDED.amount,
@@ -177,7 +199,15 @@ async function migrate() {
                address = EXCLUDED.address,
                date = EXCLUDED.date,
                status = EXCLUDED.status,
-               receipt_number = EXCLUDED.receipt_number`,
+               receipt_number = EXCLUDED.receipt_number,
+               transaction_id = EXCLUDED.transaction_id,
+               cash_receipt_number = EXCLUDED.cash_receipt_number,
+               payment_date = EXCLUDED.payment_date,
+               amount_received = EXCLUDED.amount_received,
+               received_by = EXCLUDED.received_by,
+               remarks = EXCLUDED.remarks,
+               approved_by = EXCLUDED.approved_by,
+               approved_at = EXCLUDED.approved_at`,
           [
             d.id.toString(),
             d.donorName || 'Anonymous Devotee',
@@ -190,6 +220,14 @@ async function migrate() {
             d.date || new Date().toISOString().split('T')[0],
             d.status || 'received',
             d.receiptNumber || `KSM-${Date.now().toString().slice(-7)}`,
+            d.transactionId || null,
+            d.cashReceiptNumber || null,
+            d.paymentDate || d.date || null,
+            d.amountReceived !== undefined ? parseFloat(d.amountReceived) : (parseFloat(d.amount) || 0),
+            d.receivedBy || null,
+            d.remarks || null,
+            d.approvedBy || null,
+            d.approvedAt || null,
             d.createdAt || new Date().toISOString()
           ]
         );

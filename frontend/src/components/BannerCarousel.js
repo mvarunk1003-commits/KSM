@@ -47,7 +47,7 @@ const BannerCarousel = ({ images }) => {
       <div 
         className="banner-carousel" 
         style={{ 
-          height: '360px', 
+          minHeight: '240px', 
           display: 'flex', 
           alignItems: 'center', 
           justifyContent: 'center',
@@ -59,14 +59,14 @@ const BannerCarousel = ({ images }) => {
         role="region"
         aria-label="Welcome Banner"
       >
-        <div style={{ textAlign: 'center', padding: 'var(--spacing-xl)' }}>
-          <h2 style={{ marginBottom: 'var(--spacing-xs)', color: '#FFFFFF', fontSize: '2rem' }}>
+        <div style={{ textAlign: 'center', padding: 'var(--spacing-lg)' }}>
+          <h2 style={{ marginBottom: 'var(--spacing-xs)', color: '#FFFFFF', fontSize: 'clamp(1.35rem, 4vw, 2rem)' }}>
             ಶ್ರೀ ಕೋಲಾರ ಶೃಂಗೇರಿ ಶಂಕರ ಮಠ
           </h2>
-          <p style={{ color: 'var(--accent-light)', fontSize: '1.2rem', fontWeight: 600 }}>
+          <p style={{ color: 'var(--accent-light)', fontSize: 'clamp(0.98rem, 2.5vw, 1.2rem)', fontWeight: 600 }}>
             Kolar Sringeri SriShankara Mutt
           </p>
-          <p style={{ marginTop: 'var(--spacing-md)', fontSize: 'var(--font-size-sm)', opacity: 0.9 }}>
+          <p style={{ marginTop: 'var(--spacing-sm)', fontSize: 'var(--font-size-sm)', opacity: 0.9 }}>
             Sacred Spiritual Heritage &bull; Traditional Vedic Seva &bull; Spiritual Enlightenment
           </p>
         </div>

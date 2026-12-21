@@ -218,6 +218,7 @@
 html {
   font-size: 16px;
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
@@ -230,6 +231,8 @@ body {
   background-color: var(--bg-primary);
   transition: background-color var(--transition), color var(--transition);
   min-height: 100vh;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -793,6 +796,7 @@ textarea {
 .table-container {
   width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   background: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
@@ -2876,9 +2880,17 @@ tr.selected-row td {
 /* --------------------------------------------------------------------------
    12. Authentication & Login Portal
    -------------------------------------------------------------------------- */
+.card,
+.recent-section,
+.stat-card,
+.summary-card {
+  min-width: 0;
+}
+
 .login-container {
   display: flex;
   min-height: 100vh;
+  min-height: 100dvh;
   background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
   align-items: center;
   justify-content: center;
@@ -3114,6 +3126,8 @@ tr.selected-row td {
     top: 0;
     bottom: 0;
     left: 0;
+    height: 100vh;
+    height: 100dvh;
     transform: translateX(-100%);
     box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
   }
@@ -4811,6 +4825,12 @@ tr.selected-row td {
     align-items: stretch;
   }
 
+  .seva-row-thumb {
+    width: 64px;
+    height: 64px;
+    flex: 0 0 auto;
+  }
+
   .seva-row-actions {
     flex-direction: row;
     align-items: center;
@@ -5244,6 +5264,154 @@ th.amount-col {
 }
 
 @media (max-width: 640px) {
+  :root {
+    --container-padding: 0.875rem;
+  }
+
+  h1 {
+    font-size: 1.65rem;
+  }
+
+  h2 {
+    font-size: 1.35rem;
+  }
+
+  .section {
+    padding: var(--spacing-md);
+    border-radius: var(--radius-md);
+  }
+
+  .section-header {
+    align-items: flex-start;
+  }
+
+  .btn {
+    white-space: normal;
+    text-align: center;
+  }
+
+  .form-row,
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-actions {
+    flex-wrap: wrap;
+    justify-content: stretch;
+  }
+
+  .form-actions .btn {
+    flex: 1 1 120px;
+  }
+
+  .carousel-container {
+    height: 230px;
+  }
+
+  .carousel-arrow {
+    width: 34px;
+    height: 34px;
+    font-size: 1rem;
+  }
+
+  .carousel-prev {
+    left: 8px;
+  }
+
+  .carousel-next {
+    right: 8px;
+  }
+
+  .carousel-dots {
+    bottom: 10px;
+  }
+
+  .banner-info {
+    bottom: 30px;
+    left: 16px;
+    right: 16px;
+  }
+
+  .banner-title {
+    font-size: 1.25rem;
+  }
+
+  .banner-subtitle {
+    font-size: 0.88rem;
+  }
+
+  .darshan-ticker-card {
+    padding: var(--spacing-md);
+  }
+
+  .seva-callout-compact {
+    padding: var(--spacing-md) !important;
+  }
+
+  .panchangam-strip {
+    padding: var(--spacing-sm) var(--spacing-md);
+  }
+
+  .panchangam-grid {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+
+  .modal-overlay {
+    padding: 8px;
+  }
+
+  .modal {
+    padding: var(--spacing-md);
+    max-height: 94vh;
+    border-radius: var(--radius-md);
+  }
+
+  .event-detail-header,
+  .event-detail-body,
+  .event-detail-footer {
+    padding: var(--spacing-sm) var(--spacing-md);
+  }
+
+  .event-detail-title {
+    font-size: 1.2rem;
+  }
+
+  .media-viewer-overlay {
+    padding: 8px;
+  }
+
+  .media-viewer-header {
+    padding: 10px 12px;
+  }
+
+  .media-viewer-body {
+    padding: 10px;
+  }
+
+  .media-viewer-pdf {
+    height: 70vh;
+  }
+
+  .erp-table-filters {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .erp-table-filters .form-input,
+  .erp-table-filters .form-select {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .admin-topbar {
+    padding: 8px 12px;
+  }
+
+  .admin-content-area {
+    padding: 12px;
+  }
+
   .sringeri-header-inner {
     padding: 8px 12px;
     gap: 8px;
@@ -5259,17 +5427,233 @@ th.amount-col {
   }
 
   .sringeri-brand-title {
-    font-size: 0.96rem;
+    font-size: 0.94rem;
+  }
+
+  .sringeri-nav-list {
+    max-height: calc(100vh - 60px);
+    max-height: calc(100dvh - 60px);
+    overflow-y: auto;
+  }
+
+  .sringeri-search-popover {
+    left: 12px;
+    right: 12px;
+    width: auto;
   }
 
   .sringeri-utility-controls {
     padding-left: 6px;
-    gap: 6px;
+    gap: 5px;
   }
 
   .sringeri-lang-select {
-    max-width: 82px;
+    max-width: 78px;
     font-size: 0.74rem;
     padding: 4px;
+  }
+}
+
+@media (max-width: 400px) {
+  .sringeri-seal {
+    width: 34px;
+    height: 34px;
+  }
+
+  .sringeri-brand-title {
+    font-size: 0.85rem;
+  }
+
+  .sringeri-search-btn,
+  .sringeri-theme-btn {
+    min-width: 32px;
+    min-height: 32px;
+    padding: 4px;
+  }
+
+  .sringeri-mobile-toggle {
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .login-form-card {
+    padding: var(--spacing-lg);
+  }
+}
+
+/* ============================================================================
+   MOBILE & PWA INSTALL EXPERIENCE
+   ============================================================================ */
+.sringeri-nav-install-item {
+  display: none;
+}
+
+.sringeri-nav-install-btn {
+  width: 100%;
+  background: transparent;
+  border: none;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--primary);
+  text-align: left;
+}
+
+.footer-install-btn {
+  margin-top: 12px;
+  color: #F6E6B2;
+  border-color: rgba(197, 155, 39, 0.55);
+  background: rgba(197, 155, 39, 0.12);
+}
+
+.footer-install-btn:hover {
+  background: rgba(197, 155, 39, 0.25);
+  color: #FFFFFF;
+}
+
+.pwa-install-banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 1500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg-card);
+  border: 1px solid rgba(197, 155, 39, 0.55);
+  border-top: 3px solid var(--primary);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.pwa-banner-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.pwa-banner-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  object-fit: contain;
+  border: 1px solid rgba(197, 155, 39, 0.4);
+  background: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.pwa-banner-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pwa-banner-title {
+  font-size: 0.9rem;
+  color: var(--primary);
+  line-height: 1.25;
+}
+
+.pwa-banner-sub {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  line-height: 1.3;
+}
+
+.pwa-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.pwa-install-cta {
+  white-space: nowrap !important;
+}
+
+.pwa-banner-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pwa-steps-list {
+  margin: 0;
+  padding-left: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 1120px) {
+  .sringeri-nav-install-item {
+    display: block;
+  }
+}
+
+@media (max-width: 640px) {
+  .divider-symbol {
+    white-space: normal;
+    text-align: center;
+  }
+
+  .seva-callout-cta {
+    width: 100%;
+  }
+
+  .seva-callout-cta .btn {
+    flex: 1 1 180px;
+  }
+
+  .darshan-status-pill {
+    white-space: normal;
+    max-width: 100%;
+  }
+
+  .editorial-vision-band {
+    padding: var(--spacing-md);
+  }
+
+  .editorial-lead-prose {
+    font-size: 0.98rem;
+  }
+
+  .admin-topbar {
+    min-height: 56px;
+  }
+
+  .admin-topbar .topbar-left {
+    flex: 1 1 100%;
+  }
+
+  .admin-topbar .topbar-right {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .pwa-install-banner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pwa-banner-actions {
+    justify-content: flex-end;
   }
 }

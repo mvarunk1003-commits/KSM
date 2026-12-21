@@ -1,9 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
+import { usePWA } from '../context/PWAContext';
+import { DownloadIcon } from './Icons';
 
 function Footer() {
   const { t } = useLanguage();
+  const pwa = usePWA();
   const currentYear = new Date().getFullYear();
 
   return (
@@ -41,6 +44,16 @@ function Footer() {
             <p style={{ marginTop: '0.5rem', fontSize: '0.85rem' }}>
               <em>{t('mahamangalarathi')}: 12:00 PM &amp; 08:00 PM</em>
             </p>
+            {pwa && !pwa.isInstalled && (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline footer-install-btn"
+                onClick={pwa.triggerInstall}
+              >
+                <DownloadIcon size={15} />
+                <span>{t('installApp') || 'Install Mobile App'}</span>
+              </button>
+            )}
           </div>
 
           {/* Column 4: Contact Information */}

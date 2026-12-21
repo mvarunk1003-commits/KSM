@@ -177,7 +177,7 @@ function Announcements() {
   );
 
   return (
-    <div>
+    <div className="page-wrapper">
       <Header />
       
       <main id="main-content" className="container" role="main">
@@ -189,7 +189,7 @@ function Announcements() {
             </div>
 
             {/* Search Input Filter */}
-            <div style={{ minWidth: '240px' }}>
+            <div style={{ minWidth: 'min(240px, 100%)', flex: '1 1 240px', maxWidth: '340px' }}>
               <label htmlFor="search-announcements" className="sr-only">Search Announcements</label>
               <input 
                 id="search-announcements"

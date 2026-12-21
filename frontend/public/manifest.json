@@ -1,20 +1,39 @@
 {
+  "id": "/",
   "short_name": "Kolar Mutt",
   "name": "Kolar Sringeri SriShankara Mutt | ಕೋಲಾರ ಶೃಂಗೇರಿ ಶ್ರೀಶಂಕರ ಮಠ",
+  "description": "Official portal of Kolar Sringeri SriShankara Mutt — Darshan timings, Panchangam, activities, announcements, and online e-Sevas.",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "/icon-192.png",
       "type": "image/png",
-      "sizes": "192x192"
+      "sizes": "192x192",
+      "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "/icon-192.png",
       "type": "image/png",
-      "sizes": "512x512"
+      "sizes": "192x192",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
     }
   ],
-  "start_url": ".",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "theme_color": "#7D1A1A",
-  "background_color": "#FAF7F2"
+  "orientation": "any",
+  "theme_color": "#721616",
+  "background_color": "#FBF8F3",
+  "categories": ["lifestyle", "social"]
 }

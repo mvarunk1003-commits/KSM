@@ -2,6 +2,8 @@ import React from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { LanguageProvider } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { PWAProvider } from './context/PWAContext';
+import InstallAppBanner from './components/InstallAppBanner';
 import Home from './pages/Home';
 import ActivitiesAndAnnouncements from './pages/ActivitiesAndAnnouncements';
 import Contact from './pages/Contact';
@@ -52,16 +54,19 @@ function App() {
   return (
     <ThemeProvider>
       <LanguageProvider>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/activities" element={<ActivitiesAndAnnouncements />} />
-          <Route path="/announcements" element={<ActivitiesAndAnnouncements initialTab="announcement" />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/donation" element={<Donation />} />
-          <Route path="/payment" element={<Payment />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/admin" element={<PrivateRoute><Admin /></PrivateRoute>} />
-        </Routes>
+        <PWAProvider>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/activities" element={<ActivitiesAndAnnouncements />} />
+            <Route path="/announcements" element={<ActivitiesAndAnnouncements initialTab="announcement" />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/donation" element={<Donation />} />
+            <Route path="/payment" element={<Payment />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/admin" element={<PrivateRoute><Admin /></PrivateRoute>} />
+          </Routes>
+          <InstallAppBanner />
+        </PWAProvider>
       </LanguageProvider>
     </ThemeProvider>
   );

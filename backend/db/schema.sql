@@ -82,6 +82,14 @@ CREATE TABLE IF NOT EXISTS donations (
     date VARCHAR(50),
     status VARCHAR(50) DEFAULT 'received',
     receipt_number VARCHAR(100),
+    transaction_id VARCHAR(100),
+    cash_receipt_number VARCHAR(100),
+    payment_date VARCHAR(50),
+    amount_received NUMERIC(12, 2),
+    received_by VARCHAR(255),
+    remarks TEXT,
+    approved_by VARCHAR(255),
+    approved_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -153,8 +161,11 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 -- Create helpful indexes for performance
 CREATE INDEX IF NOT EXISTS idx_donations_date ON donations(date);
 CREATE INDEX IF NOT EXISTS idx_donations_receipt ON donations(receipt_number);
+CREATE INDEX IF NOT EXISTS idx_donations_cash_receipt ON donations(cash_receipt_number);
+CREATE INDEX IF NOT EXISTS idx_donations_transaction_id ON donations(transaction_id);
 CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses(date);
 CREATE INDEX IF NOT EXISTS idx_income_date ON income(date);
 CREATE INDEX IF NOT EXISTS idx_activities_date ON activities(date);
 CREATE INDEX IF NOT EXISTS idx_announcements_date ON announcements(date);
 CREATE INDEX IF NOT EXISTS idx_admins_username ON admins(username);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs(created_at DESC);

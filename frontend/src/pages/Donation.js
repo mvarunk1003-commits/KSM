@@ -59,9 +59,13 @@ function Donation() {
       purpose: seva.purpose || seva.name,
       amount: String(seva.amount),
     }));
+    const formPanel = document.querySelector('.seva-form-panel');
+    if (formPanel && typeof window !== 'undefined' && window.innerWidth <= 1024) {
+      formPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
     const nameInput = document.getElementById('donor-name');
     if (nameInput) {
-      nameInput.focus();
+      nameInput.focus({ preventScroll: typeof window !== 'undefined' && window.innerWidth <= 1024 });
     }
   };
 

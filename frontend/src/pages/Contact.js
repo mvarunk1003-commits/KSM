@@ -49,7 +49,7 @@ function Contact() {
   };
 
   return (
-    <div>
+    <div className="page-wrapper">
       <Header />
       
       <main id="main-content" className="container" role="main">

@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
+import { usePWA } from '../context/PWAContext';
 import { TEMPLE_INFO } from '../config/templeConfig';
-import { SearchIcon } from './Icons';
+import { SearchIcon, DownloadIcon } from './Icons';
 import ThemeToggle from './ThemeToggle';
 
 const LANGUAGES = [
@@ -15,6 +16,7 @@ const LANGUAGES = [
 export default function Header() {
   const navigate = useNavigate();
   const { currentLanguage, changeLanguage, t } = useLanguage();
+  const pwa = usePWA();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -89,10 +91,36 @@ export default function Header() {
                   {t('adminPanel')}
                 </NavLink>
               </li>
+              {pwa && !pwa.isInstalled && (
+                <li className="sringeri-nav-install-item">
+                  <button
+                    type="button"
+                    className="sringeri-nav-link sringeri-nav-install-btn"
+                    onClick={() => {
+                      closeMobileMenu();
+                      pwa.triggerInstall();
+                    }}
+                  >
+                    <DownloadIcon size={15} />
+                    <span>{t('installAppShort') || 'Get App'}</span>
+                  </button>
+                </li>
+              )}
             </ul>
           </nav>
 
           <div className="sringeri-utility-controls">
+            {pwa && !pwa.isInstalled && (
+              <button
+                type="button"
+                className="sringeri-search-btn sringeri-install-icon-btn"
+                onClick={pwa.triggerInstall}
+                aria-label={t('installApp') || 'Install Mobile App'}
+                title={t('installApp') || 'Install Mobile App'}
+              >
+                <DownloadIcon size={17} />
+              </button>
+            )}
             <button
               type="button"
               className="sringeri-search-btn"

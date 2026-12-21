@@ -29,6 +29,14 @@ services:
       - DB_SSL=${DB_SSL:-false}
       - AWS_REGION=${AWS_REGION:-ap-south-1}
       - AWS_ACCOUNT_ID=${AWS_ACCOUNT_ID:-}
+      - JWT_SECRET=${JWT_SECRET:-}
+      - PUBLIC_HOST=${PUBLIC_HOST:-}
+      - ADMIN_NOTIFICATION_EMAIL=${ADMIN_NOTIFICATION_EMAIL:-}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_SECURE=${SMTP_SECURE:-false}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
     volumes:
       - ./backend/data:/app/data
       - ./frontend/public/assets:/app/public/assets

@@ -78,7 +78,7 @@ function Payment() {
   if (!formData) return null;
 
   return (
-    <div>
+    <div className="page-wrapper">
       <Header />
 
       <main id="main-content" className="container" role="main">
@@ -133,12 +133,13 @@ function Payment() {
                     padding: '12px',
                     background: '#fff',
                     boxShadow: '0 4px 16px rgba(0,0,0,0.10)',
+                    maxWidth: '100%',
                   }}
                 >
                   <img
                     src={BANK_DETAILS.qrImage}
                     alt={`UPI Payment QR Code for ${TEMPLE_INFO.name}`}
-                    style={{ width: '220px', height: '220px', display: 'block', objectFit: 'contain' }}
+                    style={{ width: 'min(220px, 68vw)', height: 'auto', aspectRatio: '1 / 1', display: 'block', objectFit: 'contain' }}
                     onError={(e) => {
                       e.target.style.display = 'none';
                       e.target.nextSibling.style.display = 'flex';
@@ -148,7 +149,7 @@ function Payment() {
                   <div
                     style={{
                       display: 'none',
-                      width: '220px',
+                      width: 'min(220px, 68vw)',
                       height: '220px',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -179,6 +180,7 @@ function Payment() {
                       fontSize: '0.88rem',
                       lineHeight: 1.9,
                       color: 'var(--text-primary)',
+                      overflowWrap: 'anywhere',
                     }}
                   >
                     <div><strong>ಖಾತೆ ಹೆಸರು:</strong> {BANK_DETAILS.accountName}</div>
@@ -392,7 +394,7 @@ function Payment() {
                       </p>
                     </div>
 
-                    <div className="form-actions" style={{ justifyContent: 'flex-start', marginTop: '20px' }}>
+                    <div className="form-actions" style={{ justifyContent: 'flex-start', marginTop: '20px', flexWrap: 'wrap' }}>
                       <button
                         type="submit"
                         className="btn btn-primary btn-lg"
@@ -405,7 +407,6 @@ function Payment() {
                         className="btn btn-outline"
                         disabled={loading}
                         onClick={() => navigate('/donation')}
-                        style={{ marginLeft: '10px' }}
                       >
                         ← Back
                       </button>

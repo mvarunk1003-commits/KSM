@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ksmutt-cache-v2';
+const CACHE_NAME = 'ksmutt-cache-v3';
 const PRECACHE_URLS = [
   '/',
   '/index.html',

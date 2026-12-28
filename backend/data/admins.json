@@ -23,4 +23,16 @@
     "lastPasswordChange": null,
     "lastUpdated": null
   }
+  {
+    "id": 3,
+    "username": "Secretary",
+    "password": "Ramakrishna@123*/",
+    "name": "Secretary",
+    "email": "Secretary@KolarMath.com",
+    "role": "Secretary",
+    "status": "active",
+    "createdAt": "2024-01-01T00:00:00.000Z",
+    "lastPasswordChange": null,
+    "lastUpdated": null
+  }
 ]

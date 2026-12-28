@@ -74,10 +74,8 @@ export default function Login() {
 
         setSuccess('Authentication successful! Loading ERP Dashboard...');
         setError('');
-        
-        setTimeout(() => {
-          navigate('/admin', { replace: true });
-        }, 1000);
+        window.dispatchEvent(new Event('ksm-auth-change'));
+        navigate('/admin', { replace: true });
       } else {
         setError(data.error || 'Authentication failed. Please verify credentials.');
       }

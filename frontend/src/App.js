@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { LanguageProvider } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -13,6 +13,18 @@ import Admin from './pages/Admin';
 import Login from './pages/Login';
 
 function PrivateRoute({ children }) {
+  const [, setAuthTick] = useState(0);
+
+  useEffect(() => {
+    const onAuthChange = () => setAuthTick((t) => t + 1);
+    window.addEventListener('ksm-auth-change', onAuthChange);
+    window.addEventListener('storage', onAuthChange);
+    return () => {
+      window.removeEventListener('ksm-auth-change', onAuthChange);
+      window.removeEventListener('storage', onAuthChange);
+    };
+  }, []);
+
   const authData = localStorage.getItem('authData');
   const isAdmin = localStorage.getItem('isAdmin');
   

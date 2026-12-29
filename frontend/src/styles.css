@@ -1703,15 +1703,15 @@ tr.selected-row td {
   width: 100%;
   border-radius: var(--radius-lg);
   overflow: hidden;
-  border: 1px solid rgba(197, 155, 39, 0.35);
+  border: 1px solid rgba(197, 155, 39, 0.42);
   box-shadow: var(--shadow-md);
-  margin-bottom: var(--spacing-xl);
-  background: #1A120C;
+  margin-bottom: var(--spacing-md);
+  background: var(--bg-secondary);
 }
 
 .carousel-container {
   position: relative;
-  height: 420px;
+  height: 460px;
   width: 100%;
 }
 
@@ -1724,20 +1724,22 @@ tr.selected-row td {
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.8s ease-in-out, visibility 0.8s ease-in-out;
-  background-size: cover;
-  background-position: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-secondary);
+}
+
+.carousel-slide-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .carousel-slide.active {
   opacity: 1;
   visibility: visible;
-}
-
-.carousel-slide::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.1) 0%, rgba(0, 0, 0, 0.65) 100%);
 }
 
 .carousel-arrow {
@@ -5152,13 +5154,19 @@ tr.selected-row td {
 }
 
 /* ============================================================================
-   YOUTUBE CHANNEL & LATEST VIDEO IN BANNER
+   HOMEPAGE TOP SHOWCASE (SEVA BOOKING + OFFICIAL YOUTUBE CHANNEL)
    ============================================================================ */
-.banner-youtube-grid {
+.home-top-showcase-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
   gap: var(--spacing-md);
   align-items: stretch;
+  margin: var(--spacing-md) 0;
+}
+
+.home-top-showcase-grid .seva-callout-compact {
+  margin: 0 !important;
+  height: 100%;
 }
 
 .yt-banner-panel {
@@ -5357,7 +5365,7 @@ tr.selected-row td {
 }
 
 @media (max-width: 960px) {
-  .banner-youtube-grid {
+  .home-top-showcase-grid {
     grid-template-columns: 1fr;
   }
 }

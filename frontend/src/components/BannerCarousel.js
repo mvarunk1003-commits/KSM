@@ -93,14 +93,11 @@ const BannerCarousel = ({ images }) => {
               aria-roledescription="slide"
               aria-label={`Slide ${index + 1} of ${validImages.length}`}
               aria-hidden={!isActive}
-              style={{
-                backgroundImage: `url(${imageUrl})`,
-              }}
             >
-              <img 
-                src={imageUrl} 
+              <img
+                src={imageUrl}
                 alt={`Temple banner slide ${index + 1}`}
-                style={{ display: 'none' }}
+                className="carousel-slide-img"
                 onError={() => handleImageError(index)}
               />
             </div>

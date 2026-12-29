@@ -170,40 +170,41 @@ function Home() {
 
       <main id="main-content" className="container home-compact-main" role="main">
 
-        {/* Today's Panchangam (Prominently below Math banner, calculated for Kolar, Karnataka) */}
-        <PanchangamBar />
-
-        {/* High Resolution Carousel Highlights + Math YouTube Channel Latest Video */}
-        <section aria-label="Highlights Banner and Official YouTube Channel" className="section-carousel-wrapper">
-          <div className="banner-youtube-grid">
-            <BannerCarousel images={bannerImages} />
-            <YouTubeBannerWidget />
-          </div>
+        {/* 1. Full-Width Clear Highlights Banner Carousel */}
+        <section aria-label="Highlights Banner" className="section-carousel-wrapper">
+          <BannerCarousel images={bannerImages} />
         </section>
 
-        {/* Devotee E-Seva & Booking Callout (Positioned near top for easy access) */}
-        <section aria-label="Devotee E-Seva Portal" className="seva-callout-banner seva-callout-compact">
-          <div className="seva-callout-info">
-            <h3>{t('sevaBannerTitle')}</h3>
-            <p>{t('sevaBannerDesc')}</p>
+        {/* 2. Today's Panchangam (Calculated for Kolar, Karnataka) */}
+        <PanchangamBar />
+
+        {/* 3. Top Showcase: Devotee Seva Booking (Left) + Official Math YouTube Channel (Right) */}
+        <section aria-label="Seva Booking and Official YouTube Channel" className="home-top-showcase-grid">
+          <div className="seva-callout-banner seva-callout-compact">
+            <div className="seva-callout-info">
+              <h3>{t('sevaBannerTitle')}</h3>
+              <p>{t('sevaBannerDesc')}</p>
+            </div>
+            <div className="seva-callout-cta">
+              <button
+                type="button"
+                className="btn btn-gold btn-lg"
+                onClick={() => navigate('/donation')}
+              >
+                {t('bookSevaBtn')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-lg"
+                style={{ color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.1)' }}
+                onClick={() => navigate('/contact')}
+              >
+                {t('contactOfficeBtn')}
+              </button>
+            </div>
           </div>
-          <div className="seva-callout-cta">
-            <button
-              type="button"
-              className="btn btn-gold btn-lg"
-              onClick={() => navigate('/donation')}
-            >
-              {t('bookSevaBtn')}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary btn-lg"
-              style={{ color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.1)' }}
-              onClick={() => navigate('/contact')}
-            >
-              {t('contactOfficeBtn')}
-            </button>
-          </div>
+
+          <YouTubeBannerWidget />
         </section>
 
         {/* Quick Sacred Action Links */}

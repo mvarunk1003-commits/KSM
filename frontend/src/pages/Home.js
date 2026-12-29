@@ -6,6 +6,7 @@ import BannerCarousel from '../components/BannerCarousel';
 import MediaModal from '../components/MediaModal';
 import EventDetailModal from '../components/EventDetailModal';
 import PanchangamBar from '../components/PanchangamBar';
+import YouTubeBannerWidget from '../components/YouTubeBannerWidget';
 import {
   BellIcon,
   CalendarIcon,
@@ -172,9 +173,12 @@ function Home() {
         {/* Today's Panchangam (Prominently below Math banner, calculated for Kolar, Karnataka) */}
         <PanchangamBar />
 
-        {/* High Resolution Carousel Highlights Section */}
-        <section aria-label="Highlights Banner" className="section-carousel-wrapper">
-          <BannerCarousel images={bannerImages} />
+        {/* High Resolution Carousel Highlights + Math YouTube Channel Latest Video */}
+        <section aria-label="Highlights Banner and Official YouTube Channel" className="section-carousel-wrapper">
+          <div className="banner-youtube-grid">
+            <BannerCarousel images={bannerImages} />
+            <YouTubeBannerWidget />
+          </div>
         </section>
 
         {/* Devotee E-Seva & Booking Callout (Positioned near top for easy access) */}

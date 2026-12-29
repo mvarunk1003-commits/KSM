@@ -18,6 +18,8 @@ export const TEMPLE_INFO = {
   donationEmail: 'donations@kolarshankaramutt.org',
   officeHours: '9:00 AM – 6:00 PM',
   website: 'www.kolarshankaramutt.org',
+  youtubeChannel: 'https://www.youtube.com/@Kolarshankaramata',
+  youtubeHandle: '@Kolarshankaramata',
   sealImage: '/assets/temple_seal.png',
   bannerImage: '/assets/banner.png',
 };

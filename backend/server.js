@@ -1485,6 +1485,79 @@ app.post('/api/generate-report', async (req, res) => {
 });
 
 // =============================================================================
+// YOUTUBE CHANNEL & LATEST VIDEO INTEGRATION (@Kolarshankaramata)
+// =============================================================================
+const YOUTUBE_CHANNEL_HANDLE = '@Kolarshankaramata';
+const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@Kolarshankaramata';
+const YOUTUBE_CHANNEL_ID = 'UCnbhauOxW8wed7nsZhCtNPA';
+let youtubeCache = { data: null, fetchedAt: 0 };
+const YOUTUBE_CACHE_TTL_MS = 15 * 60 * 1000;
+
+app.get('/api/youtube/latest', async (req, res) => {
+  try {
+    if (youtubeCache.data && (Date.now() - youtubeCache.fetchedAt) < YOUTUBE_CACHE_TTL_MS) {
+      return res.json(youtubeCache.data);
+    }
+
+    const pageRes = await fetch(`${YOUTUBE_CHANNEL_URL}/videos`, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }
+    });
+    if (!pageRes.ok) {
+      throw new Error(`YouTube HTTP ${pageRes.status}`);
+    }
+    const html = await pageRes.text();
+    const ids = [...new Set([...html.matchAll(/"videoId":"([A-Za-z0-9_-]{11})"/g)].map(m => m[1]))].slice(0, 4);
+
+    const videos = await Promise.all(ids.map(async (id) => {
+      let title = 'Latest Discourse & Program — Kolar Sringeri Sri Shankara Math';
+      let thumbnail = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+      try {
+        const oembedRes = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${id}&format=json`);
+        if (oembedRes.ok) {
+          const o = await oembedRes.json();
+          if (o.title) title = o.title;
+          if (o.thumbnail_url) thumbnail = o.thumbnail_url;
+        }
+      } catch (e) {
+        // Use fallback thumbnail & generic title
+      }
+      return {
+        videoId: id,
+        title,
+        thumbnail,
+        url: `https://www.youtube.com/watch?v=${id}`,
+        embedUrl: `https://www.youtube.com/embed/${id}`
+      };
+    }));
+
+    const payload = {
+      channelHandle: YOUTUBE_CHANNEL_HANDLE,
+      channelUrl: YOUTUBE_CHANNEL_URL,
+      channelId: YOUTUBE_CHANNEL_ID,
+      latest: videos[0] || null,
+      videos
+    };
+
+    if (videos.length > 0) {
+      youtubeCache = { data: payload, fetchedAt: Date.now() };
+    }
+    res.json(payload);
+  } catch (e) {
+    console.warn('YouTube latest fetch warning:', e.message);
+    if (youtubeCache.data) {
+      return res.json(youtubeCache.data);
+    }
+    res.json({
+      channelHandle: YOUTUBE_CHANNEL_HANDLE,
+      channelUrl: YOUTUBE_CHANNEL_URL,
+      channelId: YOUTUBE_CHANNEL_ID,
+      latest: null,
+      videos: []
+    });
+  }
+});
+
+// =============================================================================
 // START SERVER
 // =============================================================================
 async function startServer() {

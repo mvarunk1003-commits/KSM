@@ -5151,6 +5151,217 @@ tr.selected-row td {
   opacity: 0.72;
 }
 
+/* ============================================================================
+   YOUTUBE CHANNEL & LATEST VIDEO IN BANNER
+   ============================================================================ */
+.banner-youtube-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
+  gap: var(--spacing-md);
+  align-items: stretch;
+}
+
+.yt-banner-panel {
+  background: var(--bg-card);
+  border: 1px solid rgba(197, 155, 39, 0.38);
+  border-top: 3px solid #9E1B1B;
+  border-radius: var(--radius-lg);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 4px 16px rgba(35, 20, 11, 0.05);
+}
+
+[data-theme="dark"] .yt-banner-panel {
+  border-top-color: #E6C667;
+}
+
+.yt-banner-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.yt-channel-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.yt-channel-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--primary);
+  line-height: 1.2;
+}
+
+.yt-channel-handle {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.yt-visit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(197, 155, 39, 0.45);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.yt-visit-link:hover {
+  background: rgba(197, 155, 39, 0.12);
+  text-decoration: none;
+}
+
+.yt-video-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 auto;
+}
+
+.yt-thumb-btn,
+.yt-player-frame-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid rgba(197, 155, 39, 0.35);
+  background: #140D08;
+  padding: 0;
+  cursor: pointer;
+}
+
+.yt-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.25s ease;
+}
+
+.yt-thumb-btn:hover img {
+  transform: scale(1.03);
+}
+
+.yt-player-frame-wrap iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+}
+
+.yt-latest-pill {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(158, 27, 27, 0.92);
+  color: #FFFFFF;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.yt-play-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(158, 27, 27, 0.9);
+  border: 2px solid #F6E6B2;
+  color: #FFFFFF;
+  font-size: 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.yt-video-title {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-align: left;
+}
+
+.yt-video-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.yt-switcher {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.yt-dot-btn {
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.yt-dot-btn.active {
+  background: #681313;
+  color: #FFFFFF;
+  border-color: #681313;
+}
+
+.yt-watch-ext {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.yt-watch-ext:hover {
+  text-decoration: underline;
+}
+
+.yt-fallback-box {
+  padding: var(--spacing-md);
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 960px) {
+  .banner-youtube-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Global Text Alignment & Tabular Numeric Consistency */
 .section-title,
 .section-subtitle,

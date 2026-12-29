@@ -44,6 +44,16 @@ class ApiService {
     return jsonDecode(res.body) as Map<String, dynamic>;
   }
 
+  static Future<Map<String, dynamic>?> fetchYoutubeLatest() async {
+    try {
+      final res = await http.get(Uri.parse('${ApiConfig.apiBaseUrl}/youtube/latest'));
+      if (res.statusCode == 200) {
+        return jsonDecode(res.body) as Map<String, dynamic>;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   static Future<bool> submitContact(Map<String, String> payload) async {
     final res = await http.post(
       Uri.parse('${ApiConfig.apiBaseUrl}/contact'),

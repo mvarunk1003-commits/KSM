@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../config/api_config.dart';
 import '../services/api_service.dart';
 import '../state/app_state.dart';
@@ -27,6 +28,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late Timer _clockTimer;
   DateTime _now = DateTime.now();
   List<Map<String, dynamic>> _notices = [];
+  Map<String, dynamic>? _youtubeData;
   bool _loading = true;
 
   @override
@@ -46,7 +48,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _loadNotices() async {
     try {
-      final list = await ApiService.fetchAnnouncements();
+      final results = await Future.wait([
+        ApiService.fetchAnnouncements(),
+        ApiService.fetchYoutubeLatest(),
+      ]);
+      final list = results[0] as List<Map<String, dynamic>>;
+      final yt = results[1] as Map<String, dynamic>?;
       list.sort((a, b) {
         final pinA = a['isPinned'] == true ? 0 : 1;
         final pinB = b['isPinned'] == true ? 0 : 1;
@@ -56,7 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final pB = rank[b['priority']] ?? 2;
         return pA - pB;
       });
-      if (mounted) setState(() { _notices = list; _loading = false; });
+      if (mounted) setState(() { _notices = list; _youtubeData = yt; _loading = false; });
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
@@ -113,6 +120,10 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
+          const SizedBox(height: 12),
+
+          // 1B. Official Math YouTube Channel & Latest Video
+          _buildYoutubeCard(context),
           const SizedBox(height: 12),
 
           // 2. Seva Booking Callout near top
@@ -232,6 +243,54 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildYoutubeCard(BuildContext context) {
+    final latest = _youtubeData?['latest'] as Map<String, dynamic>?;
+    final channelUrl = (_youtubeData?['channelUrl'] ?? 'https://www.youtube.com/@Kolarshankaramata').toString();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.play_circle_fill, color: Color(0xFFCC0000), size: 20),
+                    SizedBox(width: 6),
+                    Text('@Kolarshankaramata', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                  ],
+                ),
+                TextButton(
+                  onPressed: () => launchUrl(Uri.parse(channelUrl), mode: LaunchMode.externalApplication),
+                  child: const Text('Visit Channel'),
+                ),
+              ],
+            ),
+            if (latest != null) ...[
+              InkWell(
+                onTap: () => launchUrl(Uri.parse((latest['url'] ?? channelUrl).toString()), mode: LaunchMode.externalApplication),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if ((latest['thumbnail'] ?? '').toString().isNotEmpty)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.network(latest['thumbnail'].toString(), height: 165, width: double.infinity, fit: BoxFit.cover),
+                      ),
+                    const SizedBox(height: 8),
+                    Text((latest['title'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

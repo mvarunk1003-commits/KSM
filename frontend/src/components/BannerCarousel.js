@@ -98,6 +98,8 @@ const BannerCarousel = ({ images }) => {
                 src={imageUrl}
                 alt={`Temple banner slide ${index + 1}`}
                 className="carousel-slide-img"
+                decoding="async"
+                loading={index === 0 || isActive ? 'eager' : 'lazy'}
                 onError={() => handleImageError(index)}
               />
             </div>

@@ -1592,6 +1592,254 @@ async function bulkInsertRecords(type, records) {
   return inserted;
 }
 
+// =============================================================================
+// 11. MEDIA ALBUMS (Event-wise Photo & YouTube Video Gallery)
+// =============================================================================
+
+let mediaTableEnsured = false;
+async function ensureMediaAlbumsTable() {
+  if (mediaTableEnsured || !db.isPgConnected()) return;
+  try {
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS media_albums (
+        id VARCHAR(100) PRIMARY KEY,
+        title VARCHAR(255) NOT NULL,
+        category VARCHAR(100) DEFAULT 'Religious Festivals',
+        event_date VARCHAR(50),
+        description TEXT,
+        cover_image TEXT,
+        photos JSONB DEFAULT '[]'::jsonb,
+        youtube_videos JSONB DEFAULT '[]'::jsonb,
+        display_order INT DEFAULT 0,
+        is_published BOOLEAN DEFAULT TRUE,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    mediaTableEnsured = true;
+  } catch (e) {
+    console.warn('ensureMediaAlbumsTable warning:', e.message);
+  }
+}
+
+function parseJsonArray(val) {
+  if (Array.isArray(val)) return val;
+  if (typeof val === 'string') {
+    try {
+      const parsed = JSON.parse(val);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+function mapMediaAlbumRow(row) {
+  if (!row) return null;
+  const photos = parseJsonArray(row.photos);
+  const youtubeVideos = parseJsonArray(row.youtube_videos);
+  return {
+    id: row.id,
+    title: row.title || '',
+    category: row.category || 'Religious Festivals',
+    eventDate: row.event_date || '',
+    description: row.description || '',
+    coverImage: row.cover_image || (photos[0] && (photos[0].url || photos[0])) || (youtubeVideos[0] && youtubeVideos[0].thumbnail) || '',
+    photos,
+    youtubeVideos,
+    displayOrder: Number.isFinite(Number(row.display_order)) ? Number(row.display_order) : 0,
+    isPublished: row.is_published !== false,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function sortMediaAlbums(list) {
+  return [...list].sort((a, b) => {
+    const orderDiff = (Number(a.displayOrder) || 0) - (Number(b.displayOrder) || 0);
+    if (orderDiff !== 0) return orderDiff;
+    return new Date(b.eventDate || b.createdAt || 0) - new Date(a.eventDate || a.createdAt || 0);
+  });
+}
+
+async function getMediaAlbums({ publishedOnly = false } = {}) {
+  if (db.isPgConnected()) {
+    try {
+      await ensureMediaAlbumsTable();
+      const query = publishedOnly
+        ? 'SELECT * FROM media_albums WHERE is_published = TRUE ORDER BY display_order ASC, event_date DESC, created_at DESC'
+        : 'SELECT * FROM media_albums ORDER BY display_order ASC, event_date DESC, created_at DESC';
+      const res = await db.query(query);
+      return res.rows.map(mapMediaAlbumRow);
+    } catch (e) {
+      console.warn('Postgres getMediaAlbums error:', e.message);
+    }
+  }
+  const items = await readJsonFile('media-albums.json', []);
+  const mapped = items.map((item) => ({
+    ...item,
+    photos: parseJsonArray(item.photos),
+    youtubeVideos: parseJsonArray(item.youtubeVideos),
+    displayOrder: Number.isFinite(Number(item.displayOrder)) ? Number(item.displayOrder) : 0,
+    isPublished: item.isPublished !== false,
+  }));
+  const filtered = publishedOnly ? mapped.filter((a) => a.isPublished !== false) : mapped;
+  return sortMediaAlbums(filtered);
+}
+
+async function getMediaAlbumById(id) {
+  const albums = await getMediaAlbums({ publishedOnly: false });
+  return albums.find((a) => String(a.id) === String(id)) || null;
+}
+
+async function createMediaAlbum(data) {
+  const id = String(data.id || Date.now());
+  const photos = parseJsonArray(data.photos);
+  const youtubeVideos = parseJsonArray(data.youtubeVideos);
+  const coverImage =
+    data.coverImage ||
+    (photos[0] && (photos[0].url || photos[0])) ||
+    (youtubeVideos[0] && youtubeVideos[0].thumbnail) ||
+    '';
+  const record = {
+    id,
+    title: String(data.title || '').trim(),
+    category: String(data.category || 'Religious Festivals').trim(),
+    eventDate: String(data.eventDate || '').trim(),
+    description: String(data.description || '').trim(),
+    coverImage,
+    photos,
+    youtubeVideos,
+    displayOrder: Number.isFinite(Number(data.displayOrder)) ? Number(data.displayOrder) : 0,
+    isPublished: data.isPublished !== false && data.isPublished !== 'false',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (db.isPgConnected()) {
+    try {
+      await ensureMediaAlbumsTable();
+      const res = await db.query(
+        `INSERT INTO media_albums
+          (id, title, category, event_date, description, cover_image, photos, youtube_videos, display_order, is_published)
+         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, $10)
+         RETURNING *`,
+        [
+          record.id,
+          record.title,
+          record.category,
+          record.eventDate,
+          record.description,
+          record.coverImage,
+          JSON.stringify(record.photos),
+          JSON.stringify(record.youtubeVideos),
+          record.displayOrder,
+          record.isPublished,
+        ]
+      );
+      return mapMediaAlbumRow(res.rows[0]);
+    } catch (e) {
+      console.warn('Postgres createMediaAlbum error:', e.message);
+    }
+  }
+
+  const items = await readJsonFile('media-albums.json', []);
+  items.push(record);
+  await writeJsonFile('media-albums.json', items);
+  return record;
+}
+
+async function updateMediaAlbum(id, data) {
+  const existing = await getMediaAlbumById(id);
+  if (!existing) return null;
+
+  const photos = data.photos !== undefined ? parseJsonArray(data.photos) : existing.photos;
+  const youtubeVideos = data.youtubeVideos !== undefined ? parseJsonArray(data.youtubeVideos) : existing.youtubeVideos;
+  const coverImage =
+    data.coverImage !== undefined
+      ? data.coverImage
+      : existing.coverImage ||
+        (photos[0] && (photos[0].url || photos[0])) ||
+        (youtubeVideos[0] && youtubeVideos[0].thumbnail) ||
+        '';
+
+  const updated = {
+    ...existing,
+    title: data.title !== undefined ? String(data.title).trim() : existing.title,
+    category: data.category !== undefined ? String(data.category).trim() : existing.category,
+    eventDate: data.eventDate !== undefined ? String(data.eventDate).trim() : existing.eventDate,
+    description: data.description !== undefined ? String(data.description).trim() : existing.description,
+    coverImage,
+    photos,
+    youtubeVideos,
+    displayOrder: data.displayOrder !== undefined ? Number(data.displayOrder) || 0 : existing.displayOrder,
+    isPublished: data.isPublished !== undefined ? (data.isPublished !== false && data.isPublished !== 'false') : existing.isPublished,
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (db.isPgConnected()) {
+    try {
+      await ensureMediaAlbumsTable();
+      const res = await db.query(
+        `UPDATE media_albums
+         SET title = $2,
+             category = $3,
+             event_date = $4,
+             description = $5,
+             cover_image = $6,
+             photos = $7::jsonb,
+             youtube_videos = $8::jsonb,
+             display_order = $9,
+             is_published = $10,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE id = $1
+         RETURNING *`,
+        [
+          String(id),
+          updated.title,
+          updated.category,
+          updated.eventDate,
+          updated.description,
+          updated.coverImage,
+          JSON.stringify(updated.photos),
+          JSON.stringify(updated.youtubeVideos),
+          updated.displayOrder,
+          updated.isPublished,
+        ]
+      );
+      if (res.rows.length > 0) return mapMediaAlbumRow(res.rows[0]);
+    } catch (e) {
+      console.warn('Postgres updateMediaAlbum error:', e.message);
+    }
+  }
+
+  const items = await readJsonFile('media-albums.json', []);
+  const idx = items.findIndex((a) => String(a.id) === String(id));
+  if (idx !== -1) {
+    items[idx] = updated;
+    await writeJsonFile('media-albums.json', items);
+    return updated;
+  }
+  return null;
+}
+
+async function deleteMediaAlbum(id) {
+  if (db.isPgConnected()) {
+    try {
+      await ensureMediaAlbumsTable();
+      await db.query('DELETE FROM media_albums WHERE id = $1', [String(id)]);
+      return true;
+    } catch (e) {
+      console.warn('Postgres deleteMediaAlbum error:', e.message);
+    }
+  }
+  const items = await readJsonFile('media-albums.json', []);
+  const filtered = items.filter((a) => String(a.id) !== String(id));
+  await writeJsonFile('media-albums.json', filtered);
+  return true;
+}
+
 module.exports = {
   canUsePostgres,
   // Admins
@@ -1644,6 +1892,12 @@ module.exports = {
   createSeva,
   updateSeva,
   deleteSeva,
+  // Media Albums
+  getMediaAlbums,
+  getMediaAlbumById,
+  createMediaAlbum,
+  updateMediaAlbum,
+  deleteMediaAlbum,
   // Audit Logs
   getAuditLogs,
   createAuditLog,

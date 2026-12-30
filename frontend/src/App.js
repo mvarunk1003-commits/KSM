@@ -6,6 +6,7 @@ import { PWAProvider } from './context/PWAContext';
 import InstallAppBanner from './components/InstallAppBanner';
 import Home from './pages/Home';
 import ActivitiesAndAnnouncements from './pages/ActivitiesAndAnnouncements';
+import Media from './pages/Media';
 import Contact from './pages/Contact';
 import Donation from './pages/Donation';
 import Payment from './pages/Payment';
@@ -71,6 +72,7 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/activities" element={<ActivitiesAndAnnouncements />} />
             <Route path="/announcements" element={<ActivitiesAndAnnouncements initialTab="announcement" />} />
+            <Route path="/media" element={<Media />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/donation" element={<Donation />} />
             <Route path="/payment" element={<Payment />} />

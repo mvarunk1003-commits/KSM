@@ -1484,6 +1484,209 @@ app.post('/api/generate-report', async (req, res) => {
   }
 });
 
+function extractYouTubeVideoId(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(trimmed)) return trimmed;
+  try {
+    const u = new URL(trimmed);
+    const host = u.hostname.replace(/^www\./, '').toLowerCase();
+    if (host === 'youtu.be') {
+      const id = u.pathname.split('/').filter(Boolean)[0] || '';
+      return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : '';
+    }
+    if (host.endsWith('youtube.com')) {
+      const vParam = u.searchParams.get('v');
+      if (vParam && /^[A-Za-z0-9_-]{11}$/.test(vParam)) return vParam;
+      const parts = u.pathname.split('/').filter(Boolean);
+      const markerIdx = parts.findIndex((p) => ['embed', 'shorts', 'live', 'v'].includes(p));
+      if (markerIdx !== -1 && parts[markerIdx + 1] && /^[A-Za-z0-9_-]{11}$/.test(parts[markerIdx + 1])) {
+        return parts[markerIdx + 1];
+      }
+    }
+  } catch {
+    // Fallback regex match
+  }
+  const m = trimmed.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : '';
+}
+
+async function fetchYouTubeVideoMeta(rawUrl) {
+  const videoId = extractYouTubeVideoId(rawUrl);
+  if (!videoId) return null;
+  const watchUrl = `https://www.youtube.com/watch?v=${videoId}`;
+  let title = 'Kolar Sringeri Sri Shankara Math Video';
+  let thumbnail = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+  try {
+    const oembedRes = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(watchUrl)}&format=json`);
+    if (oembedRes.ok) {
+      const data = await oembedRes.json();
+      if (data.title) title = data.title;
+      if (data.thumbnail_url) thumbnail = data.thumbnail_url;
+    }
+  } catch {
+    // Keep fallback title & thumbnail
+  }
+  return {
+    videoId,
+    title,
+    thumbnail,
+    url: watchUrl,
+    embedUrl: `https://www.youtube.com/embed/${videoId}`,
+  };
+}
+
+function parseMediaArrayField(rawVal) {
+  if (Array.isArray(rawVal)) return rawVal;
+  if (typeof rawVal === 'string' && rawVal.trim()) {
+    try {
+      const parsed = JSON.parse(rawVal);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+// =============================================================================
+// MEDIA GALLERY ALBUMS ROUTES
+// =============================================================================
+app.get('/api/media/youtube-meta', requireAuth, async (req, res) => {
+  try {
+    const rawUrl = String(req.query.url || '').trim();
+    const meta = await fetchYouTubeVideoMeta(rawUrl);
+    if (!meta) {
+      return res.status(400).json({ error: 'Invalid YouTube URL or Video ID' });
+    }
+    res.json(meta);
+  } catch (e) {
+    res.status(500).json({ error: 'Failed to fetch YouTube video metadata' });
+  }
+});
+
+app.get('/api/media', async (req, res) => {
+  try {
+    const includeUnpublished = req.query.all === 'true';
+    const albums = await dbService.getMediaAlbums({ publishedOnly: !includeUnpublished });
+    res.json(albums);
+  } catch (e) {
+    res.status(500).json({ error: 'Failed to fetch media albums' });
+  }
+});
+
+app.get('/api/media/:id', async (req, res) => {
+  try {
+    const album = await dbService.getMediaAlbumById(req.params.id);
+    if (!album) return res.status(404).json({ error: 'Media album not found' });
+    res.json(album);
+  } catch (e) {
+    res.status(500).json({ error: 'Failed to fetch media album' });
+  }
+});
+
+app.post('/api/media', requirePermission('media', 'add'), async (req, res) => {
+  try {
+    const uploadedPhotos = await handleUploadedFiles(req);
+    const existingPhotos = parseMediaArrayField(req.body.photos);
+    const mergedPhotos = [
+      ...existingPhotos,
+      ...uploadedPhotos.map((url) => ({ url, caption: '' })),
+    ];
+
+    const rawVideos = parseMediaArrayField(req.body.youtubeVideos);
+    const youtubeVideos = await Promise.all(
+      rawVideos.map(async (v) => {
+        if (typeof v === 'string') return await fetchYouTubeVideoMeta(v);
+        if (v && v.videoId && v.title && v.thumbnail) return v;
+        if (v && v.url) {
+          const meta = await fetchYouTubeVideoMeta(v.url);
+          return meta ? { ...meta, caption: v.caption || '' } : null;
+        }
+        return null;
+      })
+    );
+
+    const created = await dbService.createMediaAlbum({
+      title: req.body.title,
+      category: req.body.category,
+      eventDate: req.body.eventDate,
+      description: req.body.description,
+      coverImage: req.body.coverImage,
+      photos: mergedPhotos,
+      youtubeVideos: youtubeVideos.filter(Boolean),
+      displayOrder: req.body.displayOrder,
+      isPublished: parseOptionalBoolean(req.body.isPublished, true),
+    });
+    await recordAudit(req, 'CREATE', 'media', created.id, `Created media album "${created.title}"`);
+    res.json(created);
+  } catch (e) {
+    console.error('Create media album error:', e);
+    res.status(500).json({ error: 'Failed to create media album' });
+  }
+});
+
+app.put('/api/media/:id', requirePermission('media', 'edit'), async (req, res) => {
+  try {
+    const uploadedPhotos = await handleUploadedFiles(req);
+    const updateData = {};
+    if (req.body.title !== undefined) updateData.title = req.body.title;
+    if (req.body.category !== undefined) updateData.category = req.body.category;
+    if (req.body.eventDate !== undefined) updateData.eventDate = req.body.eventDate;
+    if (req.body.description !== undefined) updateData.description = req.body.description;
+    if (req.body.coverImage !== undefined) updateData.coverImage = req.body.coverImage;
+    if (req.body.displayOrder !== undefined) updateData.displayOrder = req.body.displayOrder;
+    if (req.body.isPublished !== undefined) {
+      updateData.isPublished = parseOptionalBoolean(req.body.isPublished, true);
+    }
+
+    if (req.body.photos !== undefined || uploadedPhotos.length > 0) {
+      const basePhotos =
+        req.body.photos !== undefined
+          ? parseMediaArrayField(req.body.photos)
+          : ((await dbService.getMediaAlbumById(req.params.id))?.photos || []);
+      updateData.photos = [
+        ...basePhotos,
+        ...uploadedPhotos.map((url) => ({ url, caption: '' })),
+      ];
+    }
+
+    if (req.body.youtubeVideos !== undefined) {
+      const rawVideos = parseMediaArrayField(req.body.youtubeVideos);
+      const resolved = await Promise.all(
+        rawVideos.map(async (v) => {
+          if (typeof v === 'string') return await fetchYouTubeVideoMeta(v);
+          if (v && v.videoId && v.title && v.thumbnail) return v;
+          if (v && v.url) {
+            const meta = await fetchYouTubeVideoMeta(v.url);
+            return meta ? { ...meta, caption: v.caption || '' } : null;
+          }
+          return null;
+        })
+      );
+      updateData.youtubeVideos = resolved.filter(Boolean);
+    }
+
+    const updated = await dbService.updateMediaAlbum(req.params.id, updateData);
+    if (!updated) return res.status(404).json({ error: 'Media album not found' });
+    await recordAudit(req, 'UPDATE', 'media', updated.id, `Updated media album "${updated.title}"`);
+    res.json(updated);
+  } catch (e) {
+    console.error('Update media album error:', e);
+    res.status(500).json({ error: 'Failed to update media album' });
+  }
+});
+
+app.delete('/api/media/:id', requirePermission('media', 'delete'), async (req, res) => {
+  try {
+    await dbService.deleteMediaAlbum(req.params.id);
+    await recordAudit(req, 'DELETE', 'media', req.params.id, `Deleted media album ${req.params.id}`);
+    res.json({ success: true });
+  } catch (e) {
+    res.status(500).json({ error: 'Failed to delete media album' });
+  }
+});
+
 // =============================================================================
 // YOUTUBE CHANNEL & LATEST VIDEO INTEGRATION (@Kolarshankaramata)
 // =============================================================================

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import MediaModal from '../components/MediaModal';
+import MediaManager from '../components/MediaManager';
 import ReceiptModal from '../components/ReceiptModal';
 import ThemeToggle from '../components/ThemeToggle';
 import API_BASE from '../config/api';
@@ -11,6 +12,7 @@ const PERMISSION_MODULES = [
   { key: 'activities', label: 'Activities', actions: ['view', 'add', 'edit', 'delete'] },
   { key: 'announcements', label: 'Announcements & Notices', actions: ['view', 'add', 'edit', 'publish', 'delete'] },
   { key: 'banners', label: 'Banner Images', actions: ['view', 'add', 'edit', 'delete'] },
+  { key: 'media', label: 'Media Gallery', actions: ['view', 'add', 'edit', 'publish', 'delete'] },
   { key: 'donations', label: 'Donations & Income', actions: ['view', 'add', 'edit', 'delete', 'manage'] },
   { key: 'expenses', label: 'Expenses', actions: ['view', 'add', 'edit', 'delete'] },
   { key: 'reports', label: 'Reports & Exports', actions: ['view', 'manage'] },
@@ -24,6 +26,7 @@ const DEFAULT_ADMIN_PERMISSIONS = {
   activities: { view: true, add: true, edit: true, delete: false },
   announcements: { view: true, add: true, edit: true, publish: true, delete: false },
   banners: { view: true, add: true, edit: true, delete: false },
+  media: { view: true, add: true, edit: true, publish: true, delete: false },
   donations: { view: true, add: true, edit: false, delete: false, manage: false },
   expenses: { view: true, add: true, edit: false, delete: false },
   reports: { view: true, manage: false },
@@ -2124,6 +2127,7 @@ export default function Admin() {
       case 'activities': return ['Admin', 'Masters', 'Activities'];
       case 'announcements': return ['Admin', 'Masters', 'Announcements'];
       case 'banners': return ['Admin', 'Masters', 'Banner Images'];
+      case 'media': return ['Admin', 'Masters', 'Media Gallery'];
       case 'accounts': return ['Admin', 'Transactions', 'Ledgers'];
       case 'income': return ['Admin', 'Transactions', 'Income'];
       case 'expenses': return ['Admin', 'Transactions', 'Expenses'];
@@ -2246,6 +2250,17 @@ export default function Admin() {
                       Banner Images
                     </span>
                     <span className="nav-badge">{bannerImages.length}</span>
+                  </button>
+                )}
+                {can('media', 'view') && (
+                  <button
+                    type="button"
+                    className={`nav-item ${activeTab === 'media' ? 'active' : ''}`}
+                    onClick={() => switchTab('media')}
+                  >
+                    <span className="nav-item-content">
+                      Media Gallery
+                    </span>
                   </button>
                 )}
               </div>
@@ -2655,6 +2670,15 @@ export default function Admin() {
                 }
               ])}
             </div>
+          )}
+
+          {/* TAB 4B: MEDIA GALLERY ALBUMS */}
+          {activeTab === 'media' && (
+            <MediaManager
+              getAuthHeaders={getAuthHeaders}
+              can={can}
+              showMessage={(msg, type) => showMessage(type || 'info', msg)}
+            />
           )}
 
           {/* TAB 4: BANNER IMAGES */}

@@ -146,7 +146,23 @@ CREATE TABLE IF NOT EXISTS sevas (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- 11. Create Audit Logs Table
+-- 11. Create Media Albums Table
+CREATE TABLE IF NOT EXISTS media_albums (
+    id VARCHAR(100) PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    category VARCHAR(100) DEFAULT 'Religious Festivals',
+    event_date VARCHAR(50),
+    description TEXT,
+    cover_image TEXT,
+    photos JSONB DEFAULT '[]'::jsonb,
+    youtube_videos JSONB DEFAULT '[]'::jsonb,
+    display_order INT DEFAULT 0,
+    is_published BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 12. Create Audit Logs Table
 CREATE TABLE IF NOT EXISTS audit_logs (
     id VARCHAR(100) PRIMARY KEY,
     actor_username VARCHAR(100) NOT NULL,

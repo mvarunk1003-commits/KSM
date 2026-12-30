@@ -1,7 +1,5 @@
-const CACHE_NAME = 'ksmutt-cache-v3';
+const CACHE_NAME = 'ksmutt-cache-v4';
 const PRECACHE_URLS = [
-  '/',
-  '/index.html',
   '/manifest.json',
   '/favicon.png',
   '/icon-192.png',
@@ -37,13 +35,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for HTML navigation so installed PWA gets latest app shell & works offline
+  // Network-first (no-store) for HTML navigation so installed PWA & browsers always get latest bundle hashes
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(new Request(request, { cache: 'no-store' }))
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy)).catch(() => {});
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy)).catch(() => {});
+          }
           return response;
         })
         .catch(() => caches.match('/index.html'))
@@ -51,13 +51,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-while-revalidate for same-origin static assets
+  // Never serve cached HTML as JS/CSS; only cache valid non-HTML static assets
   if (url.origin === self.location.origin) {
     event.respondWith(
       caches.match(request).then((cached) => {
         const networkFetch = fetch(request)
           .then((response) => {
-            if (response && response.status === 200) {
+            const ct = response.headers.get('content-type') || '';
+            if (response && response.status === 200 && !ct.includes('text/html')) {
               const copy = response.clone();
               caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
             }

@@ -46,6 +46,13 @@ export const isPdfFile = (filePath) => {
   return filePath.toLowerCase().split('?')[0].endsWith('.pdf');
 };
 
+// Check if a file is a video
+export const isVideoFile = (filePath) => {
+  if (!filePath || typeof filePath !== 'string') return false;
+  const clean = filePath.toLowerCase().split('?')[0];
+  return ['.mp4', '.webm', '.mov', '.m4v', '.ogg', '.ogv'].some((ext) => clean.endsWith(ext));
+};
+
 // Open any image, file or PDF in a new browser tab
 export const openMediaInNewTab = (mediaPath) => {
   if (!mediaPath) return;

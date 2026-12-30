@@ -5212,29 +5212,70 @@ tr.selected-row td {
   flex: 1 1 auto;
 }
 
-.event-showcase-media-btn {
+.event-showcase-media-btn,
+.event-showcase-media-frame {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 7.5;
-  max-height: 270px;
+  aspect-ratio: 16 / 9;
+  min-height: 220px;
+  max-height: 360px;
   border-radius: var(--radius-sm);
   overflow: hidden;
   border: 1px solid rgba(197, 155, 39, 0.35);
-  background: var(--bg-secondary);
+  background: #1B110B;
   padding: 0;
-  cursor: pointer;
 }
 
-.event-showcase-media-btn img {
+.event-showcase-media-btn {
+  cursor: pointer;
+  display: block;
+}
+
+.event-showcase-media-frame.is-pdf {
+  background: #FFFFFF;
+}
+
+.event-showcase-media-btn img,
+.event-showcase-video {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
   transition: transform 0.25s ease;
 }
 
 .event-showcase-media-btn:hover img {
-  transform: scale(1.02);
+  transform: scale(1.015);
+}
+
+.event-showcase-pdf-frame {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+  background: #FFFFFF;
+}
+
+.event-showcase-pdf-open-btn {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(197, 155, 39, 0.55);
+  background: rgba(35, 20, 11, 0.9);
+  color: #FFFFFF;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.event-showcase-pdf-open-btn:hover {
+  background: #681313;
 }
 
 .event-showcase-text-card {
@@ -5268,6 +5309,8 @@ tr.selected-row td {
   position: absolute;
   top: 8px;
   left: 8px;
+  z-index: 2;
+  pointer-events: none;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -5367,6 +5410,13 @@ tr.selected-row td {
   display: block;
 }
 
+.event-showcase-thumb-tag {
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--primary);
+}
+
 .yt-banner-panel {
   background: var(--bg-card);
   border: 1px solid rgba(197, 155, 39, 0.38);
@@ -5452,7 +5502,7 @@ tr.selected-row td {
 .yt-thumb-btn img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
   transition: transform 0.25s ease;
 }

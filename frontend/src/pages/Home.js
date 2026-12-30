@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import BannerCarousel from '../components/BannerCarousel';
@@ -253,9 +253,9 @@ function Home() {
         {/* Workspace Split: Editorial Heritage & Feed (Left) + Important Notices Side Panel (Right) */}
         <div className="home-workspace-grid">
           <div className="home-main-column">
-            {/* Sacred Heritage & Lineage Section (Editorial Layout) */}
+            {/* Compact About the Srimath Teaser (Full Heritage & Timeline on /about) */}
             <section className="section section-heritage editorial-section" aria-labelledby="welcome-heading">
-              <div className="section-header">
+              <div className="section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
                 <div>
                   <h2 id="welcome-heading" className="section-title">
                     {t('heritageTitle')}
@@ -264,114 +264,14 @@ function Home() {
                     {t('heritageSubtitle')}
                   </p>
                 </div>
+                <Link to="/about" className="yt-visit-link">
+                  <span>{t('aboutNav') || 'About Srimath'}</span>
+                  <ArrowRightIcon size={13} />
+                </Link>
               </div>
-
-              <p className="editorial-lead-prose">
+              <p className="editorial-lead-prose" style={{ marginBottom: 0 }}>
                 {t('heritageIntro')}
               </p>
-
-              {/* Distinctive Editorial Chronological Timeline */}
-              <div className="editorial-timeline-block">
-                <h3 className="editorial-sub-heading">
-                  {t('milestonesHeading')}
-                </h3>
-                <ol className="editorial-timeline">
-                  <li className="editorial-timeline-item">
-                    <div className="timeline-marker-col">
-                      <span className="timeline-year-pill">1928</span>
-                    </div>
-                    <div className="timeline-content-col">
-                      <h4 className="timeline-entry-title">{t('m1928Title')}</h4>
-                      <p className="timeline-entry-desc">{t('m1928Desc')}</p>
-                    </div>
-                  </li>
-
-                  <li className="editorial-timeline-item">
-                    <div className="timeline-marker-col">
-                      <span className="timeline-year-pill">1930</span>
-                    </div>
-                    <div className="timeline-content-col">
-                      <h4 className="timeline-entry-title">{t('m1930Title')}</h4>
-                      <p className="timeline-entry-desc">{t('m1930Desc')}</p>
-                    </div>
-                  </li>
-
-                  <li className="editorial-timeline-item">
-                    <div className="timeline-marker-col">
-                      <span className="timeline-year-pill">1965</span>
-                    </div>
-                    <div className="timeline-content-col">
-                      <h4 className="timeline-entry-title">{t('m1965Title')}</h4>
-                      <p className="timeline-entry-desc">{t('m1965Desc')}</p>
-                    </div>
-                  </li>
-
-                  <li className="editorial-timeline-item">
-                    <div className="timeline-marker-col">
-                      <span className="timeline-year-pill">2019</span>
-                    </div>
-                    <div className="timeline-content-col">
-                      <h4 className="timeline-entry-title">{t('m2019Title')}</h4>
-                      <p className="timeline-entry-desc">{t('m2019Desc')}</p>
-                    </div>
-                  </li>
-
-                  <li className="editorial-timeline-item is-current">
-                    <div className="timeline-marker-col">
-                      <span className="timeline-year-pill current">
-                        {currentLanguage === 'kn' ? 'ಪ್ರಸ್ತುತ' : currentLanguage === 'sa' ? 'साम्प्रतम्' : currentLanguage === 'te' ? 'ప్రస్తుతం' : 'Present'}
-                      </span>
-                    </div>
-                    <div className="timeline-content-col">
-                      <h4 className="timeline-entry-title">{t('mPresentTitle')}</h4>
-                      <p className="timeline-entry-desc">{t('mPresentDesc')}</p>
-                    </div>
-                  </li>
-                </ol>
-              </div>
-
-              {/* Activities at the Srimath (Hairline-Divided Columns) */}
-              <div className="editorial-programs-block">
-                <h3 className="editorial-sub-heading">
-                  {t('programsHeading')}
-                </h3>
-                <p className="programs-intro-text">
-                  {t('programsIntro')}
-                </p>
-                <div className="editorial-programs-strip">
-                  <div className="editorial-program-col">
-                    <span className="editorial-program-schedule">{t('discoursesSchedule')}</span>
-                    <h4 className="editorial-program-name">{t('discoursesTitle')}</h4>
-                    <p className="editorial-program-desc">{t('discoursesDesc')}</p>
-                  </div>
-
-                  <div className="editorial-program-col">
-                    <span className="editorial-program-schedule">{t('stotraSchedule')}</span>
-                    <h4 className="editorial-program-name">{t('stotraTitle')}</h4>
-                    <p className="editorial-program-desc">{t('stotraDesc')}</p>
-                  </div>
-
-                  <div className="editorial-program-col">
-                    <span className="editorial-program-schedule">{t('sanskritSchedule')}</span>
-                    <h4 className="editorial-program-name">{t('sanskritTitle')}</h4>
-                    <p className="editorial-program-desc">{t('sanskritDesc')}</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Vision of the Srimath */}
-              <div className="editorial-vision-band">
-                <div className="vision-text-block">
-                  <h3>{t('visionTitle')}</h3>
-                  <p className="vision-lead-text">{t('visionLead')}</p>
-                  <div className="vision-badges-group">
-                    <span className="vision-pill">{t('vLearning')}</span>
-                    <span className="vision-pill">{t('vSanskrit')}</span>
-                    <span className="vision-pill">{t('vCulture')}</span>
-                  </div>
-                  <p className="vision-closing-text">{t('visionDesc')}</p>
-                </div>
-              </div>
             </section>
 
             {/* Unified Activities & Announcements Section */}

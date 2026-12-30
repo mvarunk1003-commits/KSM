@@ -52,6 +52,7 @@ export const LanguageProvider = ({ children }) => {
     kn: {
       // Navigation
       home: 'ಮುಖಪುಟ',
+      aboutNav: 'ಶ್ರೀಮಠದ ಬಗ್ಗೆ',
       activities: 'ಕಾರ್ಯಕ್ರಮಗಳು',
       announcements: 'ಘೋಷಣೆಗಳು',
       activitiesAndAnnouncements: 'ಕಾರ್ಯಕ್ರಮಗಳು & ಪ್ರಕಟಣೆಗಳು',
@@ -211,6 +212,7 @@ export const LanguageProvider = ({ children }) => {
     en: {
       // Navigation
       home: 'Home',
+      aboutNav: 'About Srimath',
       activities: 'Activities',
       announcements: 'Announcements',
       activitiesAndAnnouncements: 'Activities & Announcements',
@@ -370,6 +372,7 @@ export const LanguageProvider = ({ children }) => {
     sa: {
       // Navigation
       home: 'गृहम्',
+      aboutNav: 'श्रीमठपरिचयः',
       activities: 'कार्यक्रमाः',
       announcements: 'घोषणाः',
       activitiesAndAnnouncements: 'कार्यक्रमाः घोषणाश्च',
@@ -529,6 +532,7 @@ export const LanguageProvider = ({ children }) => {
     te: {
       // Navigation
       home: 'హోమ్',
+      aboutNav: 'శ్రీమఠం గురించి',
       activities: 'కార్యక్రమాలు',
       announcements: 'ప్రకటనలు',
       activitiesAndAnnouncements: 'కార్యక్రమాలు & ప్రకటనలు',

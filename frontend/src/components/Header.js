@@ -72,6 +72,11 @@ export default function Header() {
                 </NavLink>
               </li>
               <li>
+                <NavLink to="/about" className={({ isActive }) => `sringeri-nav-link ${isActive ? 'active' : ''}`} onClick={closeMobileMenu}>
+                  {t('aboutNav') || 'About Srimath'}
+                </NavLink>
+              </li>
+              <li>
                 <NavLink to="/activities" className={({ isActive }) => `sringeri-nav-link ${isActive ? 'active' : ''}`} onClick={closeMobileMenu}>
                   {t('activitiesAndAnnouncements')}
                 </NavLink>

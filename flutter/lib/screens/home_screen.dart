@@ -225,8 +225,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       Text(
                         _useGpsLocation
-                            ? 'GPS (${activeLat.toStringAsFixed(2)}°, ${activeLon.toStringAsFixed(2)}°)'
-                            : selectedCity.labelFor(appState.language),
+                            ? 'Near ${KolarPanchangam.findNearestCity(activeLat, activeLon).labelFor(appState.language)} (${KolarPanchangam.formatCoords(activeLat, activeLon)})'
+                            : '${selectedCity.labelFor(appState.language)} (${KolarPanchangam.formatCoords(activeLat, activeLon)})',
                         style: const TextStyle(fontSize: 11),
                       ),
                     ],
@@ -247,7 +247,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             ...KolarPanchangam.cities.map(
                               (c) => DropdownMenuItem(
                                 value: c.id,
-                                child: Text(c.labelFor(appState.language), overflow: TextOverflow.ellipsis),
+                                child: Text(
+                                  '${c.labelFor(appState.language)} (${KolarPanchangam.formatCoords(c.lat, c.lon)})',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             ),
                             if (_useGpsLocation)

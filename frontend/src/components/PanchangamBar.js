@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { DEFAULT_CITY, PANCHANGAM_CITIES, getPanchangam } from '../utils/panchangam';
+import { DEFAULT_CITY, PANCHANGAM_CITIES, findNearestCity, getPanchangam } from '../utils/panchangam';
 import { useLanguage } from '../context/LanguageContext';
 import { MapPinIcon } from './Icons';
 
@@ -32,6 +32,11 @@ const LABELS = {
     permCancel: 'Use City List',
     permDenied: 'Location permission was denied or unavailable. Showing selected city timings.',
     unsupported: 'Geolocation is not supported by this browser. Please select a city.',
+    customLatLon: 'Custom Lat / Lon...',
+    nearCity: 'Near',
+    applyCoords: 'Apply Coordinates',
+    latLabel: 'Latitude',
+    lonLabel: 'Longitude',
   },
   kn: {
     heading: '॥ ಇಂದಿನ ಪಂಚಾಂಗ ಮತ್ತು ಸಂಧ್ಯಾ ಕಾಲ ॥',
@@ -59,6 +64,11 @@ const LABELS = {
     permCancel: 'ನಗರ ಆಯ್ಕೆಮಾಡಿ',
     permDenied: 'ಸ್ಥಳ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ ಅಥವಾ ಲಭ್ಯವಿಲ್ಲ. ಆಯ್ಕೆ ಮಾಡಿದ ನಗರದ ಸಮಯವನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ.',
     unsupported: 'ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಸ್ಥಳ ಪತ್ತೆ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ನಗರವನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
+    customLatLon: 'ಕಸ್ಟಮ್ ಅಕ್ಷಾಂಶ / ರೇಖಾಂಶ...',
+    nearCity: 'ಹತ್ತಿರ',
+    applyCoords: 'ಅನ್ವಯಿಸಿ',
+    latLabel: 'ಅಕ್ಷಾಂಶ',
+    lonLabel: 'ರೇಖಾಂಶ',
   },
   sa: {
     heading: '॥ अद्यतनं पञ्चाङ्गं सन्ध्याकालश्च ॥',
@@ -86,6 +96,11 @@ const LABELS = {
     permCancel: 'नगरं चिनुत',
     permDenied: 'स्थानानुमतिः न लब्धा। चितनगरस्य समयः प्रदर्श्यते।',
     unsupported: 'स्थानज्ञानम् अत्र न उपलब्धम्। नगरं चिनुत।',
+    customLatLon: 'अक्षांश-देशान्तरम्...',
+    nearCity: 'समीपे',
+    applyCoords: 'प्रयोजयतु',
+    latLabel: 'अक्षांशः',
+    lonLabel: 'देशान्तरम्',
   },
   te: {
     heading: '॥ నేటి పంచాంగం & సంధ్యా కాలం ॥',
@@ -113,15 +128,28 @@ const LABELS = {
     permCancel: 'నగరం ఎంచుకోండి',
     permDenied: 'స్థాన అనుమతి నిరాకరించబడింది. ఎంచుకున్న నగరం సమయాలను చూపుతోంది.',
     unsupported: 'ఈ బ్రౌజర్‌లో స్థాన సదుపాయం లేదు. దయచేసి నగరాన్ని ఎంచుకోండి.',
+    customLatLon: 'కస్టమ్ లాట్ / లాంగ్...',
+    nearCity: 'సమీపంలో',
+    applyCoords: 'వర్తించు',
+    latLabel: 'అక్షాంశం',
+    lonLabel: 'రేఖాంశం',
   },
 };
+
+function formatCoords(lat, lon) {
+  const ns = lat >= 0 ? 'N' : 'S';
+  const ew = lon >= 0 ? 'E' : 'W';
+  return `${Math.abs(lat).toFixed(2)}°${ns}, ${Math.abs(lon).toFixed(2)}°${ew}`;
+}
+
+const CITY_REGIONS = ['India', 'North America', 'Europe & UK', 'Middle East', 'Asia-Pacific', 'Africa'];
 
 function loadSavedLocation() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { mode: 'city', cityId: DEFAULT_CITY.id };
     const parsed = JSON.parse(raw);
-    if (parsed && parsed.mode === 'gps' && Number.isFinite(parsed.lat) && Number.isFinite(parsed.lon)) {
+    if (parsed && (parsed.mode === 'gps' || parsed.mode === 'custom') && Number.isFinite(parsed.lat) && Number.isFinite(parsed.lon)) {
       return parsed;
     }
     if (parsed && parsed.cityId) {
@@ -138,6 +166,9 @@ export default function PanchangamBar() {
   const [now, setNow] = useState(() => new Date());
   const [locState, setLocState] = useState(loadSavedLocation);
   const [showPermPrompt, setShowPermPrompt] = useState(false);
+  const [showCustomForm, setShowCustomForm] = useState(false);
+  const [customLat, setCustomLat] = useState(() => String(loadSavedLocation().lat ?? DEFAULT_CITY.lat));
+  const [customLon, setCustomLon] = useState(() => String(loadSavedLocation().lon ?? DEFAULT_CITY.lon));
   const [detecting, setDetecting] = useState(false);
   const [locError, setLocError] = useState('');
 
@@ -159,11 +190,14 @@ export default function PanchangamBar() {
   const l = LABELS[currentLanguage] || LABELS.en;
 
   const activeLocation = useMemo(() => {
-    if (locState.mode === 'gps' && Number.isFinite(locState.lat) && Number.isFinite(locState.lon)) {
+    if ((locState.mode === 'gps' || locState.mode === 'custom') && Number.isFinite(locState.lat) && Number.isFinite(locState.lon)) {
+      const nearest = findNearestCity(locState.lat, locState.lon);
       return {
         lat: locState.lat,
         lon: locState.lon,
-        tzOffsetMin: Number.isFinite(locState.tzOffsetMin) ? locState.tzOffsetMin : -new Date().getTimezoneOffset(),
+        tzOffsetMin: Number.isFinite(locState.tzOffsetMin) ? locState.tzOffsetMin : nearest.tzOffsetMin,
+        timeZone: locState.mode === 'gps' ? undefined : nearest.timeZone,
+        nearestCity: nearest,
       };
     }
     const city = PANCHANGAM_CITIES.find((c) => c.id === locState.cityId) || DEFAULT_CITY;
@@ -172,6 +206,7 @@ export default function PanchangamBar() {
       lon: city.lon,
       tzOffsetMin: city.tzOffsetMin,
       timeZone: city.timeZone,
+      nearestCity: city,
     };
   }, [locState]);
 
@@ -181,20 +216,48 @@ export default function PanchangamBar() {
   );
 
   const selectedCityObj = PANCHANGAM_CITIES.find((c) => c.id === locState.cityId) || DEFAULT_CITY;
+  const coordsText = formatCoords(activeLocation.lat, activeLocation.lon);
   const locationDisplay =
-    locState.mode === 'gps'
-      ? `${l.currentLocation} (${activeLocation.lat.toFixed(2)}°N, ${activeLocation.lon.toFixed(2)}°E)`
-      : `${selectedCityObj[currentLanguage] || selectedCityObj.name} (${activeLocation.lat.toFixed(2)}°N, ${activeLocation.lon.toFixed(2)}°E)`;
+    locState.mode === 'gps' || locState.mode === 'custom'
+      ? `${l.nearCity} ${activeLocation.nearestCity[currentLanguage] || activeLocation.nearestCity.name} (${coordsText})`
+      : `${selectedCityObj[currentLanguage] || selectedCityObj.name} (${coordsText})`;
 
   const handleCityChange = (e) => {
     const val = e.target.value;
     setLocError('');
     setShowPermPrompt(false);
     if (val === '__gps__') {
+      setShowCustomForm(false);
       setShowPermPrompt(true);
       return;
     }
+    if (val === '__custom__') {
+      setCustomLat(String(activeLocation.lat.toFixed(4)));
+      setCustomLon(String(activeLocation.lon.toFixed(4)));
+      setShowCustomForm(true);
+      return;
+    }
+    setShowCustomForm(false);
     setLocState({ mode: 'city', cityId: val });
+  };
+
+  const applyCustomCoords = (e) => {
+    e.preventDefault();
+    const latNum = parseFloat(customLat);
+    const lonNum = parseFloat(customLon);
+    if (!Number.isFinite(latNum) || latNum < -90 || latNum > 90 || !Number.isFinite(lonNum) || lonNum < -180 || lonNum > 180) {
+      setLocError('Please enter valid Latitude (-90 to 90) and Longitude (-180 to 180).');
+      return;
+    }
+    const nearest = findNearestCity(latNum, lonNum);
+    setLocError('');
+    setShowCustomForm(false);
+    setLocState({
+      mode: 'custom',
+      lat: latNum,
+      lon: lonNum,
+      tzOffsetMin: nearest.tzOffsetMin,
+    });
   };
 
   const requestDeviceLocation = () => {
@@ -242,15 +305,26 @@ export default function PanchangamBar() {
           <select
             id="panchangam-city-select"
             className="panchangam-city-select"
-            value={locState.mode === 'gps' ? '__gps__' : selectedCityObj.id}
+            value={
+              locState.mode === 'gps'
+                ? '__gps__'
+                : locState.mode === 'custom'
+                  ? '__custom__'
+                  : selectedCityObj.id
+            }
             onChange={handleCityChange}
             aria-label={l.cityLabel}
           >
-            {PANCHANGAM_CITIES.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c[currentLanguage] || c.name}
-              </option>
+            {CITY_REGIONS.map((region) => (
+              <optgroup key={region} label={region}>
+                {PANCHANGAM_CITIES.filter((c) => c.region === region).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c[currentLanguage] || c.name} ({formatCoords(c.lat, c.lon)})
+                  </option>
+                ))}
+              </optgroup>
             ))}
+            <option value="__custom__">{l.customLatLon}</option>
             {locState.mode === 'gps' && (
               <option value="__gps__">{l.currentLocation}</option>
             )}
@@ -270,6 +344,41 @@ export default function PanchangamBar() {
           </button>
         </div>
       </div>
+
+      {showCustomForm && (
+        <form className="panchangam-perm-banner" onSubmit={applyCustomCoords}>
+          <div className="panchangam-custom-coords">
+            <label>
+              <span>{l.latLabel}</span>
+              <input
+                type="number"
+                step="0.0001"
+                min="-90"
+                max="90"
+                value={customLat}
+                onChange={(e) => setCustomLat(e.target.value)}
+                required
+              />
+            </label>
+            <label>
+              <span>{l.lonLabel}</span>
+              <input
+                type="number"
+                step="0.0001"
+                min="-180"
+                max="180"
+                value={customLon}
+                onChange={(e) => setCustomLon(e.target.value)}
+                required
+              />
+            </label>
+          </div>
+          <div className="panchangam-perm-actions">
+            <button type="submit" className="panchangam-perm-allow">{l.applyCoords}</button>
+            <button type="button" className="panchangam-perm-cancel" onClick={() => setShowCustomForm(false)}>{l.permCancel}</button>
+          </div>
+        </form>
+      )}
 
       {showPermPrompt && (
         <div className="panchangam-perm-banner" role="dialog" aria-label={l.permTitle}>

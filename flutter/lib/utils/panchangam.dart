@@ -213,6 +213,29 @@ class KolarPanchangam {
     return _normDeg(lp + sigmaL / 1000000.0);
   }
 
+  static PanchangamCity findNearestCity(double lat, double lon) {
+    var best = cities.first;
+    var bestDist = double.infinity;
+    for (final city in cities) {
+      final dLat = (city.lat - lat) * _deg2Rad;
+      final dLon = (city.lon - lon) * _deg2Rad;
+      final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+          math.cos(lat * _deg2Rad) * math.cos(city.lat * _deg2Rad) * math.sin(dLon / 2) * math.sin(dLon / 2);
+      final dist = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = city;
+      }
+    }
+    return best;
+  }
+
+  static String formatCoords(double lat, double lon) {
+    final ns = lat >= 0 ? 'N' : 'S';
+    final ew = lon >= 0 ? 'E' : 'W';
+    return '${lat.abs().toStringAsFixed(2)}°$ns, ${lon.abs().toStringAsFixed(2)}°$ew';
+  }
+
   static String _fmtMin(double totalMinutes) {
     final mins = ((totalMinutes.round() % 1440) + 1440) % 1440;
     final h24 = mins ~/ 60;

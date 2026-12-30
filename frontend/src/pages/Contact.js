@@ -51,13 +51,13 @@ function Contact() {
   return (
     <div className="page-wrapper">
       <Header />
-      
+
       <main id="main-content" className="container" role="main">
         <section className="section" aria-labelledby="contact-heading">
           <div className="section-header">
             <div>
-              <h1 id="contact-heading" className="section-title">{t('contactTitle') || 'Contact Us'}</h1>
-              <p className="section-subtitle">{t('contactDescription') || 'Reach out to the mutt administration for inquiries, pooja bookings, and seva guidance'}</p>
+              <h1 id="contact-heading" className="section-title">{t('Contact Us') || 'Contact Us'}</h1>
+              <p className="section-subtitle">{t('Srimutt office contact details') || 'Reach out to the mutt administration for inquiries, pooja bookings, and seva guidance'}</p>
             </div>
           </div>
 
@@ -76,21 +76,21 @@ function Contact() {
                       Kote, Kolar, Karnataka &ndash; 563101, India
                     </p>
                   </div>
-                  
+
                   <div>
                     <h3 style={{ fontSize: '1rem', color: 'var(--primary)', marginBottom: '4px' }}>Helpline / Phone</h3>
                     <p style={{ margin: 0 }}>
                       <a href="tel:+918310151359" style={{ fontWeight: 600 }}>+91 83101 51359</a>
                     </p>
                   </div>
-                  
+
                   <div>
                     <h3 style={{ fontSize: '1rem', color: 'var(--primary)', marginBottom: '4px' }}>WhatsApp Support</h3>
                     <p style={{ margin: 0 }}>
-                      <a 
-                        href="https://wa.me/918310151359" 
-                        target="_blank" 
-                        rel="noopener noreferrer" 
+                      <a
+                        href="https://wa.me/918310151359"
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="btn btn-sm btn-outline"
                         style={{ display: 'inline-flex', marginTop: '4px' }}
                       >
@@ -98,14 +98,14 @@ function Contact() {
                       </a>
                     </p>
                   </div>
-                  
+
                   <div>
                     <h3 style={{ fontSize: '1rem', color: 'var(--primary)', marginBottom: '4px' }}>Official Email</h3>
                     <p style={{ margin: 0 }}>
                       <a href="mailto:info@kolarshankaramutt.org">info@kolarshankaramutt.org</a>
                     </p>
                   </div>
-                  
+
                   <div>
                     <h3 style={{ fontSize: '1rem', color: 'var(--primary)', marginBottom: '4px' }}>Visiting &amp; Darshan Hours</h3>
                     <p style={{ margin: 0 }}>
@@ -142,7 +142,7 @@ function Contact() {
                 <form onSubmit={handleSubmit} className="contact-form" noValidate={false}>
                   <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
                     <legend className="sr-only">Contact Details Form</legend>
-                    
+
                     <div className="form-group">
                       <label htmlFor="contact-name" className="form-label">
                         Your Full Name <span className="required-indicator" aria-hidden="true">*</span>
@@ -197,8 +197,8 @@ function Contact() {
                     </div>
 
                     <div className="form-actions" style={{ justifyContent: 'flex-start' }}>
-                      <button 
-                        type="submit" 
+                      <button
+                        type="submit"
                         className="btn btn-primary btn-lg"
                         disabled={loading}
                       >
@@ -220,7 +220,7 @@ function Contact() {
               <p className="section-subtitle">Convenient transportation options to visit the temple</p>
             </div>
           </div>
-          
+
           <div className="grid grid-3">
             <article className="card">
               <header className="card-header">

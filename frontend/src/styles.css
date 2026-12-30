@@ -5168,9 +5168,203 @@ tr.selected-row td {
   margin: var(--spacing-md) 0;
 }
 
-.home-top-showcase-grid .seva-callout-compact {
-  margin: 0 !important;
+.event-showcase-panel {
+  background: var(--bg-card);
+  border: 1px solid rgba(197, 155, 39, 0.38);
+  border-top: 3px solid #681313;
+  border-radius: var(--radius-lg);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 4px 16px rgba(35, 20, 11, 0.05);
+}
+
+[data-theme="dark"] .event-showcase-panel {
+  border-top-color: #E6C667;
+}
+
+.event-showcase-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.event-showcase-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.event-showcase-sub {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.event-showcase-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 auto;
+}
+
+.event-showcase-media-btn {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 7.5;
+  max-height: 270px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid rgba(197, 155, 39, 0.35);
+  background: var(--bg-secondary);
+  padding: 0;
+  cursor: pointer;
+}
+
+.event-showcase-media-btn img {
+  width: 100%;
   height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.25s ease;
+}
+
+.event-showcase-media-btn:hover img {
+  transform: scale(1.02);
+}
+
+.event-showcase-text-card {
+  width: 100%;
+  padding: var(--spacing-md);
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(197, 155, 39, 0.35);
+  background: var(--bg-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.event-showcase-text-card h4 {
+  margin: 8px 0 4px;
+  font-size: 1rem;
+  color: var(--primary);
+}
+
+.event-showcase-text-card p {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.event-showcase-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(104, 19, 19, 0.92);
+  color: #FFFFFF;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.event-showcase-text-card .event-showcase-badge {
+  position: static;
+}
+
+.event-showcase-badge.is-pinned {
+  background: #C59B27;
+  color: #23140B;
+}
+
+.event-showcase-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.event-showcase-meta {
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.event-showcase-item-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: var(--font-primary);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  display: block;
+}
+
+.event-showcase-item-link:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.event-showcase-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.event-showcase-thumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.event-showcase-thumb-btn {
+  width: 44px;
+  height: 34px;
+  padding: 0;
+  border-radius: var(--radius-xs);
+  border: 1.5px solid var(--border);
+  overflow: hidden;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.event-showcase-thumb-btn.active {
+  border-color: #681313;
+  box-shadow: 0 0 0 1px #681313;
+}
+
+[data-theme="dark"] .event-showcase-thumb-btn.active {
+  border-color: #E6C667;
+  box-shadow: 0 0 0 1px #E6C667;
+}
+
+.event-showcase-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .yt-banner-panel {

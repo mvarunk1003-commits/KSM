@@ -7,6 +7,7 @@ import MediaModal from '../components/MediaModal';
 import EventDetailModal from '../components/EventDetailModal';
 import PanchangamBar from '../components/PanchangamBar';
 import YouTubeBannerWidget from '../components/YouTubeBannerWidget';
+import EventMediaShowcase from '../components/EventMediaShowcase';
 import {
   BellIcon,
   CalendarIcon,
@@ -178,31 +179,15 @@ function Home() {
         {/* 2. Today's Panchangam (Calculated for Kolar, Karnataka) */}
         <PanchangamBar />
 
-        {/* 3. Top Showcase: Devotee Seva Booking (Left) + Official Math YouTube Channel (Right) */}
-        <section aria-label="Seva Booking and Official YouTube Channel" className="home-top-showcase-grid">
-          <div className="seva-callout-banner seva-callout-compact">
-            <div className="seva-callout-info">
-              <h3>{t('sevaBannerTitle')}</h3>
-              <p>{t('sevaBannerDesc')}</p>
-            </div>
-            <div className="seva-callout-cta">
-              <button
-                type="button"
-                className="btn btn-gold btn-lg"
-                onClick={() => navigate('/donation')}
-              >
-                {t('bookSevaBtn')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary btn-lg"
-                style={{ color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.1)' }}
-                onClick={() => navigate('/contact')}
-              >
-                {t('contactOfficeBtn')}
-              </button>
-            </div>
-          </div>
+        {/* 3. Top Showcase: Pinned & Latest Event Photos (Left) + Official Math YouTube Channel (Right) */}
+        <section aria-label="Latest Event Highlights and Official YouTube Channel" className="home-top-showcase-grid">
+          <EventMediaShowcase
+            activities={activities}
+            announcements={announcements}
+            onSelectItem={handleItemClick}
+            onViewAll={() => navigate('/activities')}
+            formatDate={formatDate}
+          />
 
           <YouTubeBannerWidget />
         </section>

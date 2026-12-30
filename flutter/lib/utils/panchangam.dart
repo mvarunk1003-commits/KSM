@@ -1,5 +1,31 @@
 import 'dart:math' as math;
 
+class PanchangamCity {
+  final String id;
+  final String name;
+  final String kn;
+  final String sa;
+  final double lat;
+  final double lon;
+  final int tzOffsetMin;
+
+  const PanchangamCity({
+    required this.id,
+    required this.name,
+    required this.kn,
+    required this.sa,
+    required this.lat,
+    required this.lon,
+    this.tzOffsetMin = 330,
+  });
+
+  String labelFor(String lang) {
+    if (lang == 'kn') return kn;
+    if (lang == 'sa') return sa;
+    return name;
+  }
+}
+
 class PanchangamData {
   final String date;
   final String istTime;
@@ -11,6 +37,9 @@ class PanchangamData {
   final String rahuKala;
   final String yamagandaKala;
   final String gulikaKala;
+  final String pratahSandhya;
+  final String madhyahnikaSandhya;
+  final String sayamSandhya;
 
   const PanchangamData({
     required this.date,
@@ -23,6 +52,9 @@ class PanchangamData {
     required this.rahuKala,
     required this.yamagandaKala,
     required this.gulikaKala,
+    required this.pratahSandhya,
+    required this.madhyahnikaSandhya,
+    required this.sayamSandhya,
   });
 }
 
@@ -32,6 +64,25 @@ class KolarPanchangam {
   static const int _istOffsetMin = 330;
   static const double _deg2Rad = math.pi / 180.0;
   static const double _rad2Deg = 180.0 / math.pi;
+
+  static const List<PanchangamCity> cities = [
+    PanchangamCity(id: 'kolar', name: 'Kolar, KA', kn: 'ಕೋಲಾರ, ಕರ್ನಾಟಕ', sa: 'कोलारनगरम्', lat: 13.1362, lon: 78.1291),
+    PanchangamCity(id: 'sringeri', name: 'Sringeri, KA', kn: 'ಶೃಂಗೇರಿ, ಕರ್ನಾಟಕ', sa: 'शृङ्गेरी', lat: 13.4150, lon: 75.2547),
+    PanchangamCity(id: 'bengaluru', name: 'Bengaluru, KA', kn: 'ಬೆಂಗಳೂರು, ಕರ್ನಾಟಕ', sa: 'बेङ्गलूरु', lat: 12.9716, lon: 77.5946),
+    PanchangamCity(id: 'mysuru', name: 'Mysuru, KA', kn: 'ಮೈಸೂರು, ಕರ್ನಾಟಕ', sa: 'मैसूरु', lat: 12.2958, lon: 76.6394),
+    PanchangamCity(id: 'mangaluru', name: 'Mangaluru, KA', kn: 'ಮಂಗಳೂರು, ಕರ್ನಾಟಕ', sa: 'मङ्गलूरु', lat: 12.9141, lon: 74.8560),
+    PanchangamCity(id: 'shivamogga', name: 'Shivamogga, KA', kn: 'ಶಿವಮೊಗ್ಗ, ಕರ್ನಾಟಕ', sa: 'शिवमोग्गा', lat: 13.9299, lon: 75.5681),
+    PanchangamCity(id: 'tumakuru', name: 'Tumakuru, KA', kn: 'ತುಮಕೂರು, ಕರ್ನಾಟಕ', sa: 'तुमकूरु', lat: 13.3379, lon: 77.1173),
+    PanchangamCity(id: 'hubballi', name: 'Hubballi, KA', kn: 'ಹುಬ್ಬಳ್ಳಿ, ಕರ್ನಾಟಕ', sa: 'हुब्बळ्ळी', lat: 15.3647, lon: 75.1240),
+    PanchangamCity(id: 'tirupati', name: 'Tirupati, AP', kn: 'ತಿರುಪತಿ', sa: 'तिरुपतिः', lat: 13.6288, lon: 79.4192),
+    PanchangamCity(id: 'chennai', name: 'Chennai, TN', kn: 'ಚೆನ್ನೈ', sa: 'चेन्नई', lat: 13.0827, lon: 80.2707),
+    PanchangamCity(id: 'kanchipuram', name: 'Kanchipuram, TN', kn: 'ಕಾಂಚೀಪುರಂ', sa: 'काञ्चीपुरम्', lat: 12.8342, lon: 79.7036),
+    PanchangamCity(id: 'kalady', name: 'Kalady, KL', kn: 'ಕಾಲಡಿ', sa: 'कालडी', lat: 10.1682, lon: 76.4388),
+    PanchangamCity(id: 'hyderabad', name: 'Hyderabad, TS', kn: 'ಹೈದರಾಬಾದ್', sa: 'हैदराबाद', lat: 17.3850, lon: 78.4867),
+    PanchangamCity(id: 'mumbai', name: 'Mumbai, MH', kn: 'ಮುಂಬೈ', sa: 'मुम्बई', lat: 19.0760, lon: 72.8777),
+    PanchangamCity(id: 'delhi', name: 'New Delhi', kn: 'ನವದೆಹಲಿ', sa: 'नवदेहली', lat: 28.6139, lon: 77.2090),
+    PanchangamCity(id: 'varanasi', name: 'Varanasi, UP', kn: 'ವಾರಣಾಸಿ', sa: 'वाराणसी', lat: 25.3176, lon: 82.9739),
+  ];
 
   static double _normDeg(double deg) => ((deg % 360.0) + 360.0) % 360.0;
 
@@ -147,27 +198,42 @@ class KolarPanchangam {
     return '${h12.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')} $ampm';
   }
 
-  static String _slotRange(double sunriseMin, double segLen, int slot) {
-    return '${_fmtMin(sunriseMin + (slot - 1) * segLen)} – ${_fmtMin(sunriseMin + slot * segLen)}';
+  static String _range(double startMin, double endMin) {
+    return '${_fmtMin(startMin)} – ${_fmtMin(endMin)}';
   }
 
-  static PanchangamData calculate(DateTime now, String lang) {
-    final key = ['en', 'kn', 'sa'].contains(lang) ? lang : 'en';
-    final ist = now.toUtc().add(const Duration(minutes: _istOffsetMin));
-    final weekday = ist.weekday % 7; // Sun=0..Sat=6
+  static String _slotRange(double sunriseMin, double segLen, int slot) {
+    return _range(sunriseMin + (slot - 1) * segLen, sunriseMin + slot * segLen);
+  }
 
-    final noonUtc = DateTime.utc(ist.year, ist.month, ist.day, 6, 30);
+  static PanchangamData calculate(
+    DateTime now,
+    String lang, {
+    double lat = _kolarLat,
+    double lon = _kolarLon,
+    int tzOffsetMin = _istOffsetMin,
+  }) {
+    final key = ['en', 'kn', 'sa'].contains(lang) ? lang : 'en';
+    final local = now.toUtc().add(Duration(minutes: tzOffsetMin));
+    final weekday = local.weekday % 7; // Sun=0..Sat=6
+
+    final noonUtc = DateTime.utc(local.year, local.month, local.day, 12, 0).subtract(Duration(minutes: tzOffsetMin));
     final tNoon = (_toJd(noonUtc) - 2451545.0) / 36525.0;
     final solarNoon = _sunPos(tNoon);
 
-    final latRad = _kolarLat * _deg2Rad;
+    final latRad = lat * _deg2Rad;
     final cosHa = (math.cos(90.833 * _deg2Rad) - math.sin(latRad) * math.sin(solarNoon.decl)) /
         (math.cos(latRad) * math.cos(solarNoon.decl));
     final haDeg = math.acos(cosHa.clamp(-1.0, 1.0)) * _rad2Deg;
 
-    final sunriseMin = 720 - 4 * (_kolarLon + haDeg) - solarNoon.eotMin + _istOffsetMin;
-    final sunsetMin = 720 - 4 * (_kolarLon - haDeg) - solarNoon.eotMin + _istOffsetMin;
+    final solarNoonMin = 720 - 4 * lon - solarNoon.eotMin + tzOffsetMin;
+    final sunriseMin = solarNoonMin - 4 * haDeg;
+    final sunsetMin = solarNoonMin + 4 * haDeg;
     final segLen = (sunsetMin - sunriseMin) / 8.0;
+
+    final pratahSandhya = _range(sunriseMin - 48, sunriseMin + 24);
+    final madhyahnikaSandhya = _range(solarNoonMin - 24, solarNoonMin + 24);
+    final sayamSandhya = _range(sunsetMin - 24, sunsetMin + 24);
 
     final tNow = (_toJd(now) - 2451545.0) / 36525.0;
     final sunLon = _sunPos(tNow).appLon;
@@ -184,10 +250,11 @@ class KolarPanchangam {
 
     final nakIdx = (_normDeg(moonLon - ayanamsha) / (360.0 / 27.0)).floor();
     final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    final dateStr = '${ist.day.toString().padLeft(2, '0')} ${months[ist.month - 1]} ${ist.year}';
-    final h12 = ist.hour % 12 == 0 ? 12 : ist.hour % 12;
-    final ampm = ist.hour >= 12 ? 'PM' : 'AM';
-    final istTimeStr = '${h12.toString().padLeft(2, '0')}:${ist.minute.toString().padLeft(2, '0')}:${ist.second.toString().padLeft(2, '0')} $ampm IST';
+    final dateStr = '${local.day.toString().padLeft(2, '0')} ${months[local.month - 1]} ${local.year}';
+    final h12 = local.hour % 12 == 0 ? 12 : local.hour % 12;
+    final ampm = local.hour >= 12 ? 'PM' : 'AM';
+    final tzLabel = tzOffsetMin == _istOffsetMin ? 'IST' : 'Local';
+    final istTimeStr = '${h12.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}:${local.second.toString().padLeft(2, '0')} $ampm $tzLabel';
 
     return PanchangamData(
       date: dateStr,
@@ -200,6 +267,9 @@ class KolarPanchangam {
       rahuKala: _slotRange(sunriseMin, segLen, _rahuSlot[weekday]),
       yamagandaKala: _slotRange(sunriseMin, segLen, _yamaSlot[weekday]),
       gulikaKala: _slotRange(sunriseMin, segLen, _gulikaSlot[weekday]),
+      pratahSandhya: pratahSandhya,
+      madhyahnikaSandhya: madhyahnikaSandhya,
+      sayamSandhya: sayamSandhya,
     );
   }
 }

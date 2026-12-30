@@ -4892,9 +4892,153 @@ tr.selected-row td {
 }
 
 .panchangam-location {
+  display: block;
+  margin-top: 2px;
   font-size: 0.78rem;
   color: var(--text-muted);
   font-weight: 500;
+}
+
+.panchangam-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.panchangam-city-select {
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: var(--radius-xs);
+  border: 1px solid rgba(197, 155, 39, 0.48);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.panchangam-loc-btn {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: var(--radius-xs);
+  border: 1px solid rgba(104, 19, 19, 0.38);
+  background: rgba(104, 19, 19, 0.08);
+  color: var(--primary);
+  font-family: var(--font-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.panchangam-loc-btn.is-active,
+.panchangam-loc-btn:hover {
+  background: #681313;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .panchangam-loc-btn {
+  border-color: rgba(230, 198, 103, 0.45);
+  background: rgba(230, 198, 103, 0.12);
+}
+
+[data-theme="dark"] .panchangam-loc-btn.is-active,
+[data-theme="dark"] .panchangam-loc-btn:hover {
+  background: #E6C667;
+  color: #23140B;
+}
+
+.panchangam-perm-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: var(--spacing-sm);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(197, 155, 39, 0.55);
+  background: rgba(197, 155, 39, 0.1);
+}
+
+.panchangam-perm-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  flex: 1 1 260px;
+}
+
+.panchangam-perm-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panchangam-perm-allow {
+  padding: 6px 12px;
+  border-radius: var(--radius-xs);
+  border: none;
+  background: #681313;
+  color: #FFFFFF;
+  font-family: var(--font-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.panchangam-perm-cancel {
+  padding: 6px 12px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-family: var(--font-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.panchangam-loc-error {
+  margin: 0 0 var(--spacing-sm);
+  font-size: 0.78rem;
+  color: #9E1B1B;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .panchangam-loc-error {
+  color: #F4A261;
+}
+
+.panchangam-sandhya-section {
+  margin-top: var(--spacing-sm);
+  padding-top: var(--spacing-sm);
+  border-top: 1px dashed rgba(197, 155, 39, 0.4);
+}
+
+.panchangam-sandhya-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--primary);
+  margin-bottom: 6px;
+}
+
+.panchangam-sandhya-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px var(--spacing-md);
+  margin: 0;
+}
+
+.panchangam-cell.is-sandhya {
+  border-left-color: #C59B27;
 }
 
 .panchangam-grid {

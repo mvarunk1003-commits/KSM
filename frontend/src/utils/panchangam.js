@@ -1,11 +1,39 @@
 /**
- * Validated Astronomical Panchangam Calculator for Kolar, Karnataka
- * Coordinates: 13.1362° N, 78.1291° E | Timezone: IST (UTC+05:30)
+ * Validated Astronomical Panchangam & Sandhya Kalam Calculator
+ * Supports Kolar (default), preset cities, or device GPS coordinates.
  * Based on Jean Meeus solar/lunar algorithms + Lahiri Chitrapaksha Ayanamsha.
  */
 
-const KOLAR_LAT = 13.1362;
-const KOLAR_LON = 78.1291;
+export const DEFAULT_CITY = {
+  id: 'kolar',
+  name: 'Kolar, Karnataka',
+  kn: 'ಕೋಲಾರ, ಕರ್ನಾಟಕ',
+  sa: 'कोलारनगरम्, कर्णाटकम्',
+  te: 'కోలార్, కర్ణాటక',
+  lat: 13.1362,
+  lon: 78.1291,
+  tzOffsetMin: 330,
+};
+
+export const PANCHANGAM_CITIES = [
+  DEFAULT_CITY,
+  { id: 'sringeri', name: 'Sringeri, Karnataka', kn: 'ಶೃಂಗೇರಿ, ಕರ್ನಾಟಕ', sa: 'शृङ्गेरी, कर्णाटकम्', te: 'శృంగేరి, కర్ణాటక', lat: 13.4150, lon: 75.2547, tzOffsetMin: 330 },
+  { id: 'bengaluru', name: 'Bengaluru, Karnataka', kn: 'ಬೆಂಗಳೂರು, ಕರ್ನಾಟಕ', sa: 'बेङ्गलूरु, कर्णाटकम्', te: 'బెంగళూరు, కర్ణాటక', lat: 12.9716, lon: 77.5946, tzOffsetMin: 330 },
+  { id: 'mysuru', name: 'Mysuru, Karnataka', kn: 'ಮೈಸೂರು, ಕರ್ನಾಟಕ', sa: 'मैसूरु, कर्णाटकम्', te: 'మైసూరు, కర్ణాటక', lat: 12.2958, lon: 76.6394, tzOffsetMin: 330 },
+  { id: 'mangaluru', name: 'Mangaluru, Karnataka', kn: 'ಮಂಗಳೂರು, ಕರ್ನಾಟಕ', sa: 'मङ्गलूरु, कर्णाटकम्', te: 'మంగళూరు, కర్ణాటక', lat: 12.9141, lon: 74.8560, tzOffsetMin: 330 },
+  { id: 'shivamogga', name: 'Shivamogga, Karnataka', kn: 'ಶಿವಮೊಗ್ಗ, ಕರ್ನಾಟಕ', sa: 'शिवमोग्गा, कर्णाटकम्', te: 'శివమొగ్గ, కర్ణాటక', lat: 13.9299, lon: 75.5681, tzOffsetMin: 330 },
+  { id: 'tumakuru', name: 'Tumakuru, Karnataka', kn: 'ತುಮಕೂರು, ಕರ್ನಾಟಕ', sa: 'तुमकूरु, कर्णाटकम्', te: 'తుమకూరు, కర్ణాటక', lat: 13.3379, lon: 77.1173, tzOffsetMin: 330 },
+  { id: 'hubballi', name: 'Hubballi-Dharwad, KA', kn: 'ಹುಬ್ಬಳ್ಳಿ-ಧಾರವಾಡ, ಕರ್ನಾಟಕ', sa: 'हुब्बळ्ळी-धारवाड, कर्णाटकम्', te: 'హుబ్బళ్లి-ధార్వాడ్, కర్ణాటక', lat: 15.3647, lon: 75.1240, tzOffsetMin: 330 },
+  { id: 'tirupati', name: 'Tirupati, Andhra Pradesh', kn: 'ತಿರುಪತಿ, ಆಂಧ್ರಪ್ರದೇಶ', sa: 'तिरुपतिः, आन्ध्रप्रदेशः', te: 'తిరుపతి, ఆంధ్రప్రదేశ్', lat: 13.6288, lon: 79.4192, tzOffsetMin: 330 },
+  { id: 'chennai', name: 'Chennai, Tamil Nadu', kn: 'ಚೆನ್ನೈ, ತಮಿಳುನಾಡು', sa: 'चेन्नई, तमिऴ्नाडु', te: 'చెన్నై, తమిళనాడు', lat: 13.0827, lon: 80.2707, tzOffsetMin: 330 },
+  { id: 'kanchipuram', name: 'Kanchipuram, Tamil Nadu', kn: 'ಕಾಂಚೀಪುರಂ, ತಮಿಳುನಾಡು', sa: 'काञ्चीपुरम्, तमिऴ्नाडु', te: 'కాంచీపురం, తమిళనాడు', lat: 12.8342, lon: 79.7036, tzOffsetMin: 330 },
+  { id: 'kalady', name: 'Kalady, Kerala', kn: 'ಕಾಲಡಿ, ಕೇರಳ', sa: 'कालडी, केरलम्', te: 'కాలడి, కేరళ', lat: 10.1682, lon: 76.4388, tzOffsetMin: 330 },
+  { id: 'hyderabad', name: 'Hyderabad, Telangana', kn: 'ಹೈದರಾಬಾದ್, ತೆಲಂಗಾಣ', sa: 'हैदराबाद, तेलङ्गाणा', te: 'హైదరాబాద్, తెలంగాణ', lat: 17.3850, lon: 78.4867, tzOffsetMin: 330 },
+  { id: 'mumbai', name: 'Mumbai, Maharashtra', kn: 'ಮುಂಬೈ, ಮಹಾರಾಷ್ಟ್ರ', sa: 'मुम्बई, महाराष्ट्रम्', te: 'ముంబై, మహారాష్ట్ర', lat: 19.0760, lon: 72.8777, tzOffsetMin: 330 },
+  { id: 'delhi', name: 'New Delhi', kn: 'ನವದೆಹಲಿ', sa: 'नवदेहली', te: 'న్యూఢిల్లీ', lat: 28.6139, lon: 77.2090, tzOffsetMin: 330 },
+  { id: 'varanasi', name: 'Varanasi, Uttar Pradesh', kn: 'ವಾರಣಾಸಿ, ಉತ್ತರ ಪ್ರದೇಶ', sa: 'वाराणसी, उत्तरप्रदेशः', te: 'వారణాసి, ఉత్తర ప్రదేశ్', lat: 25.3176, lon: 82.9739, tzOffsetMin: 330 },
+];
+
 const IST_OFFSET_MIN = 330; // +05:30
 const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
@@ -16,7 +44,7 @@ const VARA_NAMES = {
   en: ['Ravivara (Sunday)', 'Somavara (Monday)', 'Mangalavara (Tuesday)', 'Budhavara (Wednesday)', 'Guruvara (Thursday)', 'Shukravara (Friday)', 'Shanivara (Saturday)'],
   kn: ['ಭಾನುವಾರ (ರವಿ)', 'ಸೋಮವಾರ (ಸೋಮ)', 'ಮಂಗಳವಾರ (ಮಂಗಳ)', 'ಬುಧವಾರ (ಬುಧ)', 'ಗುರುವಾರ (ಗುರು)', 'ಶುಕ್ರವಾರ (ಶುಕ್ರ)', 'ಶನಿವಾರ (ಶನಿ)'],
   sa: ['रविवासरः', 'सोमवासरः', 'मङ्गलवासरः', 'बुधवासरः', 'गुरुवासरः', 'शुक्रवासरः', 'शनिवासरः'],
-  te: ['ఆదివారం (రవి)', 'సోమవారం (సోమ)', 'మంగళవారం (మంగళ)', 'బుధవారం (బుధ)', 'గురువారం (గురు)', 'శుక్రవారం (శుక్ర)', 'శనివారం (శని)'],
+  te: ['ఆదివారం (రవి)', 'సోమవారం (సోమ)', 'మంగళవారం (మంగళ)', 'బుధవారం (బుధ)', 'గురువారం (గురు)', 'శುక్రవారం (శుక్ర)', 'శనివారం (శని)'],
 };
 
 const PAKSHA_NAMES = {
@@ -86,7 +114,7 @@ function sunPosition(T) {
   const appLon = normDeg(trueLon - 0.00569 - 0.00478 * Math.sin(omega * DEG2RAD));
   const eps0 = 23 + (26 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60) / 60;
   const eps = eps0 + 0.00256 * Math.cos(omega * DEG2RAD);
-  const decl = Math.asin(Math.sin(eps * DEG2RAD) * Math.sin(appLon * DEG2RAD));
+  const decl = Math.asin(mathSinDeg(eps) * mathSinDeg(appLon));
   const y = Math.tan((eps / 2) * DEG2RAD) ** 2;
   const L0rad = L0 * DEG2RAD;
   const eotRad =
@@ -99,6 +127,10 @@ function sunPosition(T) {
   return { appLon, decl, eotMin };
 }
 
+function mathSinDeg(deg) {
+  return Math.sin(deg * DEG2RAD);
+}
+
 function moonLongitude(T) {
   const Lp = normDeg(218.3164477 + 481267.88123421 * T - 0.0015786 * T * T);
   const D = normDeg(297.8501921 + 445267.1114034 * T - 0.0018819 * T * T) * DEG2RAD;
@@ -109,7 +141,7 @@ function moonLongitude(T) {
 
   const sigmaL =
     6288774 * Math.sin(Mp) +
-    1274027 * Math.sin(2 * D - Mp) +
+    1274027 * Math.sin(2 * D - mpSafe(Mp)) +
     658314 * Math.sin(2 * D) +
     213618 * Math.sin(2 * Mp) -
     185116 * E * Math.sin(M) -
@@ -132,7 +164,11 @@ function moonLongitude(T) {
   return normDeg(Lp + sigmaL / 1000000);
 }
 
-function formatMinutesIST(totalMinutes) {
+function mpSafe(v) {
+  return v;
+}
+
+function formatMinutes(totalMinutes) {
   const mins = ((Math.round(totalMinutes) % 1440) + 1440) % 1440;
   const h24 = Math.floor(mins / 60);
   const m = mins % 60;
@@ -141,28 +177,38 @@ function formatMinutesIST(totalMinutes) {
   return `${String(h12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ampm}`;
 }
 
+function formatRange(startMin, endMin) {
+  return `${formatMinutes(startMin)} – ${formatMinutes(endMin)}`;
+}
+
 function formatSlotRange(sunriseMin, segLen, slotOneBased) {
   const start = sunriseMin + (slotOneBased - 1) * segLen;
   const end = sunriseMin + slotOneBased * segLen;
-  return `${formatMinutesIST(start)} – ${formatMinutesIST(end)}`;
+  return formatRange(start, end);
 }
 
-export function getKolarPanchangam(now = new Date(), lang = 'en') {
+export function getPanchangam(now = new Date(), lang = 'en', location = {}) {
   const localeKey = ['kn', 'en', 'sa', 'te'].includes(lang) ? lang : 'en';
-  const istMs = now.getTime() + IST_OFFSET_MIN * 60000;
-  const istDate = new Date(istMs);
+  const lat = Number.isFinite(Number(location.lat)) ? Number(location.lat) : DEFAULT_CITY.lat;
+  const lon = Number.isFinite(Number(location.lon)) ? Number(location.lon) : DEFAULT_CITY.lon;
+  const tzOffsetMin = Number.isFinite(Number(location.tzOffsetMin))
+    ? Number(location.tzOffsetMin)
+    : IST_OFFSET_MIN;
 
-  const year = istDate.getUTCFullYear();
-  const month = istDate.getUTCMonth();
-  const day = istDate.getUTCDate();
-  const weekday = istDate.getUTCDay(); // 0=Sun..6=Sat
+  const localMs = now.getTime() + tzOffsetMin * 60000;
+  const localDate = new Date(localMs);
 
-  // Noon UTC for sunrise/sunset iteration
-  const noonUtc = new Date(Date.UTC(year, month, day, 6, 30, 0)); // ~12:00 PM IST
-  const Tnoon = (toJulianDay(noonUtc) - 2451545.0) / 36525.0;
+  const year = localDate.getUTCFullYear();
+  const month = localDate.getUTCMonth();
+  const day = localDate.getUTCDate();
+  const weekday = localDate.getUTCDay(); // 0=Sun..6=Sat
+
+  // Local solar noon UTC approximation for sunrise/sunset
+  const noonUtcMs = Date.UTC(year, month, day, 12, 0, 0) - tzOffsetMin * 60000;
+  const Tnoon = (toJulianDay(new Date(noonUtcMs)) - 2451545.0) / 36525.0;
   const solarNoon = sunPosition(Tnoon);
 
-  const latRad = KOLAR_LAT * DEG2RAD;
+  const latRad = lat * DEG2RAD;
   const zenithRad = 90.833 * DEG2RAD;
   const cosHA =
     (Math.cos(zenithRad) - Math.sin(latRad) * Math.sin(solarNoon.decl)) /
@@ -170,9 +216,18 @@ export function getKolarPanchangam(now = new Date(), lang = 'en') {
   const clampedCosHA = Math.max(-1, Math.min(1, cosHA));
   const haDeg = Math.acos(clampedCosHA) * RAD2DEG;
 
-  const sunriseMin = 720 - 4 * (KOLAR_LON + haDeg) - solarNoon.eotMin + IST_OFFSET_MIN;
-  const sunsetMin = 720 - 4 * (KOLAR_LON - haDeg) - solarNoon.eotMin + IST_OFFSET_MIN;
+  const solarNoonMin = 720 - 4 * lon - solarNoon.eotMin + tzOffsetMin;
+  const sunriseMin = solarNoonMin - 4 * haDeg;
+  const sunsetMin = solarNoonMin + 4 * haDeg;
   const segLen = (sunsetMin - sunriseMin) / 8;
+
+  // Traditional Sandhya Kalam windows:
+  // Pratah Sandhya: 48 min before sunrise to 24 min after sunrise
+  // Madhyahnika Sandhya: 24 min before local solar noon to 24 min after local solar noon
+  // Sayam Sandhya: 24 min before sunset to 24 min after sunset
+  const pratahSandhya = formatRange(sunriseMin - 48, sunriseMin + 24);
+  const madhyahnikaSandhya = formatRange(solarNoonMin - 24, solarNoonMin + 24);
+  const sayamSandhya = formatRange(sunsetMin - 24, sunsetMin + 24);
 
   // Instantaneous Tithi & Nakshatra at `now`
   const jdNow = toJulianDay(now);
@@ -199,31 +254,42 @@ export function getKolarPanchangam(now = new Date(), lang = 'en') {
 
   const localeMap = { kn: 'kn-IN', te: 'te-IN', sa: 'hi-IN', en: 'en-IN' };
   const dateFormatted = new Intl.DateTimeFormat(localeMap[localeKey], {
-    timeZone: 'Asia/Kolkata',
+    timeZone: tzOffsetMin === IST_OFFSET_MIN ? 'Asia/Kolkata' : undefined,
     year: 'numeric',
     month: 'long',
     day: 'numeric',
   }).format(now);
 
-  const istTimeFormatted = new Intl.DateTimeFormat('en-IN', {
-    timeZone: 'Asia/Kolkata',
+  const timeFormatted = new Intl.DateTimeFormat('en-IN', {
+    timeZone: tzOffsetMin === IST_OFFSET_MIN ? 'Asia/Kolkata' : undefined,
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
     hour12: true,
   }).format(now);
 
+  const tzLabel = tzOffsetMin === IST_OFFSET_MIN ? 'IST' : 'Local';
+
   return {
     date: dateFormatted,
-    istTime: `${istTimeFormatted} IST`,
+    istTime: `${timeFormatted} ${tzLabel}`,
     vara: VARA_NAMES[localeKey][weekday],
     paksha: pakshaName,
     tithi: `${tithiName} (${pakshaName})`,
     nakshatra: nakshatraName,
-    sunrise: formatMinutesIST(sunriseMin),
-    sunset: formatMinutesIST(sunsetMin),
+    sunrise: formatMinutes(sunriseMin),
+    sunset: formatMinutes(sunsetMin),
     rahuKala: formatSlotRange(sunriseMin, segLen, RAHU_SLOT[weekday]),
     yamagandaKala: formatSlotRange(sunriseMin, segLen, YAMAGANDA_SLOT[weekday]),
     gulikaKala: formatSlotRange(sunriseMin, segLen, GULIKA_SLOT[weekday]),
+    pratahSandhya,
+    madhyahnikaSandhya,
+    sayamSandhya,
+    lat,
+    lon,
   };
+}
+
+export function getKolarPanchangam(now = new Date(), lang = 'en') {
+  return getPanchangam(now, lang, DEFAULT_CITY);
 }

@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../config/api_config.dart';
 import '../services/api_service.dart';
@@ -25,6 +28,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  static const String _panchangamLocKey = 'ksm_panchangam_location';
   late Timer _clockTimer;
   DateTime _now = DateTime.now();
   List<Map<String, dynamic>> _notices = [];
@@ -32,6 +36,12 @@ class _HomeScreenState extends State<HomeScreen> {
   Map<String, dynamic>? _youtubeData;
   int _showcaseIndex = 0;
   bool _loading = true;
+  String _selectedCityId = 'kolar';
+  bool _useGpsLocation = false;
+  double? _gpsLat;
+  double? _gpsLon;
+  int? _gpsTzOffsetMin;
+  bool _detectingLoc = false;
 
   @override
   void initState() {
@@ -39,7 +49,97 @@ class _HomeScreenState extends State<HomeScreen> {
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => _now = DateTime.now());
     });
+    _loadSavedLocation();
     _loadNotices();
+  }
+
+  Future<void> _loadSavedLocation() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_panchangamLocKey);
+      if (raw == null) return;
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      if (!mounted) return;
+      setState(() {
+        if (data['mode'] == 'gps' && data['lat'] is num && data['lon'] is num) {
+          _useGpsLocation = true;
+          _gpsLat = (data['lat'] as num).toDouble();
+          _gpsLon = (data['lon'] as num).toDouble();
+          _gpsTzOffsetMin = (data['tzOffsetMin'] as num?)?.toInt();
+        } else if (data['cityId'] is String) {
+          _useGpsLocation = false;
+          _selectedCityId = data['cityId'] as String;
+        }
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _saveLocation() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final payload = _useGpsLocation
+          ? {'mode': 'gps', 'lat': _gpsLat, 'lon': _gpsLon, 'tzOffsetMin': _gpsTzOffsetMin}
+          : {'mode': 'city', 'cityId': _selectedCityId};
+      await prefs.setString(_panchangamLocKey, jsonEncode(payload));
+    } catch (_) {}
+  }
+
+  Future<void> _promptAndDetectLocation() async {
+    final allow = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Allow Location Access?'),
+        content: const Text(
+          'Share your device location to calculate exact local Sunrise, Sunset, Sandhya Kalam, and Panchangam timings for your place.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Use City List'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Allow & Detect'),
+          ),
+        ],
+      ),
+    );
+    if (allow != true || !mounted) return;
+
+    setState(() => _detectingLoc = true);
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Location permission denied. Using selected city.')),
+          );
+        }
+        return;
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 10)),
+      );
+      if (!mounted) return;
+      setState(() {
+        _useGpsLocation = true;
+        _gpsLat = pos.latitude;
+        _gpsLon = pos.longitude;
+        _gpsTzOffsetMin = DateTime.now().timeZoneOffset.inMinutes;
+      });
+      await _saveLocation();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to detect GPS location. Using selected city.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _detectingLoc = false);
+    }
   }
 
   @override
@@ -83,14 +183,27 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final appState = widget.appState;
-    final p = KolarPanchangam.calculate(_now, appState.language);
+    final selectedCity = KolarPanchangam.cities.firstWhere(
+      (c) => c.id == _selectedCityId,
+      orElse: () => KolarPanchangam.cities.first,
+    );
+    final activeLat = (_useGpsLocation && _gpsLat != null) ? _gpsLat! : selectedCity.lat;
+    final activeLon = (_useGpsLocation && _gpsLon != null) ? _gpsLon! : selectedCity.lon;
+    final activeTz = (_useGpsLocation && _gpsTzOffsetMin != null) ? _gpsTzOffsetMin! : selectedCity.tzOffsetMin;
+    final p = KolarPanchangam.calculate(
+      _now,
+      appState.language,
+      lat: activeLat,
+      lon: activeLon,
+      tzOffsetMin: activeTz,
+    );
 
     return RefreshIndicator(
       onRefresh: _loadNotices,
       child: ListView(
         padding: const EdgeInsets.all(14),
         children: [
-          // 1. Today's Panchangam Card
+          // 1. Today's Panchangam & Sandhya Kalam Card
           Card(
             child: Padding(
               padding: const EdgeInsets.all(14),
@@ -100,24 +213,78 @@ class _HomeScreenState extends State<HomeScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        appState.t('panchangamHeading'),
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: Theme.of(context).colorScheme.primary,
+                      Expanded(
+                        child: Text(
+                          appState.t('panchangamHeading'),
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                         ),
                       ),
-                      const Text('Kolar, KA', style: TextStyle(fontSize: 11)),
+                      Text(
+                        _useGpsLocation
+                            ? 'GPS (${activeLat.toStringAsFixed(2)}°, ${activeLon.toStringAsFixed(2)}°)'
+                            : selectedCity.labelFor(appState.language),
+                        style: const TextStyle(fontSize: 11),
+                      ),
                     ],
                   ),
-                  const Divider(height: 14),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          value: _useGpsLocation ? '__gps__' : selectedCity.id,
+                          isDense: true,
+                          decoration: const InputDecoration(
+                            labelText: 'City',
+                            border: OutlineInputBorder(),
+                            contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          ),
+                          items: [
+                            ...KolarPanchangam.cities.map(
+                              (c) => DropdownMenuItem(
+                                value: c.id,
+                                child: Text(c.labelFor(appState.language), overflow: TextOverflow.ellipsis),
+                              ),
+                            ),
+                            if (_useGpsLocation)
+                              const DropdownMenuItem(
+                                value: '__gps__',
+                                child: Text('My Current Location (GPS)'),
+                              ),
+                          ],
+                          onChanged: (val) {
+                            if (val == null) return;
+                            if (val == '__gps__') {
+                              _promptAndDetectLocation();
+                              return;
+                            }
+                            setState(() {
+                              _useGpsLocation = false;
+                              _selectedCityId = val;
+                            });
+                            _saveLocation();
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        onPressed: _detectingLoc ? null : _promptAndDetectLocation,
+                        icon: Icon(_detectingLoc ? Icons.gps_fixed : Icons.my_location, size: 16),
+                        label: Text(_detectingLoc ? 'Detecting...' : 'Location'),
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 16),
                   Wrap(
                     spacing: 10,
                     runSpacing: 8,
                     children: [
                       _PanchChip(label: 'Date', value: p.date),
-                      _PanchChip(label: 'IST', value: p.istTime),
+                      _PanchChip(label: 'Time', value: p.istTime),
                       _PanchChip(label: 'Vara', value: p.vara),
                       _PanchChip(label: 'Tithi', value: p.tithi),
                       _PanchChip(label: 'Nakshatra', value: p.nakshatra),
@@ -125,6 +292,25 @@ class _HomeScreenState extends State<HomeScreen> {
                       _PanchChip(label: 'Rahu', value: p.rahuKala),
                       _PanchChip(label: 'Yamaganda', value: p.yamagandaKala),
                       _PanchChip(label: 'Gulika', value: p.gulikaKala),
+                    ],
+                  ),
+                  const Divider(height: 18),
+                  Text(
+                    'Sandhya Kalam',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      _PanchChip(label: 'Pratah Sandhya', value: p.pratahSandhya),
+                      _PanchChip(label: 'Madhyahnika Sandhya', value: p.madhyahnikaSandhya),
+                      _PanchChip(label: 'Sayam Sandhya', value: p.sayamSandhya),
                     ],
                   ),
                 ],

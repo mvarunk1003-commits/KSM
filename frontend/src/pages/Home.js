@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import BannerCarousel from '../components/BannerCarousel';
@@ -32,7 +32,6 @@ function Home() {
   const [bannerImages, setBannerImages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [feedFilter, setFeedFilter] = useState('all'); // 'all' | 'activity' | 'announcement'
   const [selectedItem, setSelectedItem] = useState(null);
   const [activeMedia, setActiveMedia] = useState(null);
 
@@ -142,22 +141,13 @@ function Home() {
     });
   }, [announcements]);
 
-  // Unified Activities & Announcements feed filtered by selected category tab
-  const unifiedFeed = useMemo(() => {
-    const actItems = activities.map((act) => ({ ...act, type: 'activity' }));
-    const annItems = announcements.map((ann) => ({ ...ann, type: 'announcement' }));
-    let combined = [];
-    if (feedFilter === 'activity') {
-      combined = actItems;
-    } else if (feedFilter === 'announcement') {
-      combined = annItems;
-    } else {
-      combined = [...actItems, ...annItems];
-    }
-    return combined
+  // Recent Math Activities (kept distinct from Important Notices on the right)
+  const recentActivities = useMemo(() => {
+    return activities
+      .map((act) => ({ ...act, type: 'activity' }))
       .sort((a, b) => new Date(b.fromDate || b.date || 0) - new Date(a.fromDate || a.date || 0))
-      .slice(0, 8);
-  }, [activities, announcements, feedFilter]);
+      .slice(0, 6);
+  }, [activities]);
 
   const getPriorityLabel = (priority) => {
     if (priority === 'Urgent') return t('priorityUrgent') || 'Urgent';
@@ -176,71 +166,20 @@ function Home() {
           <BannerCarousel images={bannerImages} />
         </section>
 
-        {/* 2. Today's Panchangam (Calculated for Kolar, Karnataka) */}
+        {/* 2. Today's Panchangam & Sandhya Kalam */}
         <PanchangamBar />
 
-        {/* 3. Top Showcase: Pinned & Latest Event Photos (Left) + Official Math YouTube Channel (Right) */}
+        {/* 3. Top Showcase: Pinned & Latest Event Highlights (Left) + Official Math YouTube Channel (Right) */}
         <section aria-label="Latest Event Highlights and Official YouTube Channel" className="home-top-showcase-grid">
           <EventMediaShowcase
             activities={activities}
             announcements={announcements}
             onSelectItem={handleItemClick}
-            onViewAll={() => navigate('/activities')}
+            onViewAll={() => navigate('/media')}
             formatDate={formatDate}
           />
 
           <YouTubeBannerWidget />
-        </section>
-
-        {/* Quick Sacred Action Links */}
-        <section aria-label="Quick Action Services" className="quick-actions-bar">
-          <button
-            type="button"
-            className="quick-action-btn primary"
-            onClick={() => navigate('/donation')}
-          >
-            <div className="btn-text">
-              <strong>{t('onlineSeva')}</strong>
-              <span>{t('onlineSevaSub')}</span>
-            </div>
-            <span className="btn-arrow" aria-hidden="true">&rarr;</span>
-          </button>
-
-          <button
-            type="button"
-            className="quick-action-btn"
-            onClick={() => navigate('/activities')}
-          >
-            <div className="btn-text">
-              <strong>{t('spiritualActivities')}</strong>
-              <span>{t('spiritualActivitiesSub')}</span>
-            </div>
-            <span className="btn-arrow" aria-hidden="true">&rarr;</span>
-          </button>
-
-          <button
-            type="button"
-            className="quick-action-btn"
-            onClick={() => navigate('/announcements')}
-          >
-            <div className="btn-text">
-              <strong>{t('muttAnnouncements')}</strong>
-              <span>{t('muttAnnouncementsSub')}</span>
-            </div>
-            <span className="btn-arrow" aria-hidden="true">&rarr;</span>
-          </button>
-
-          <button
-            type="button"
-            className="quick-action-btn"
-            onClick={() => navigate('/contact')}
-          >
-            <div className="btn-text">
-              <strong>{t('visitContact')}</strong>
-              <span>{t('visitContactSub')}</span>
-            </div>
-            <span className="btn-arrow" aria-hidden="true">&rarr;</span>
-          </button>
         </section>
 
         {/* Traditional Sacred Divider */}
@@ -250,80 +189,27 @@ function Home() {
           <span className="divider-line"></span>
         </div>
 
-        {/* Workspace Split: Editorial Heritage & Feed (Left) + Important Notices Side Panel (Right) */}
+        {/* 4. Workspace Split: Math Activities (Left) + Important Notices Side Panel (Right) */}
         <div className="home-workspace-grid">
           <div className="home-main-column">
-            {/* Compact About the Srimath Teaser (Full Heritage & Timeline on /about) */}
-            <section className="section section-heritage editorial-section" aria-labelledby="welcome-heading">
-              <div className="section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-                <div>
-                  <h2 id="welcome-heading" className="section-title">
-                    {t('heritageTitle')}
-                  </h2>
-                  <p className="section-subtitle">
-                    {t('heritageSubtitle')}
-                  </p>
-                </div>
-                <Link to="/about" className="yt-visit-link">
-                  <span>{t('aboutNav') || 'About Srimath'}</span>
-                  <ArrowRightIcon size={13} />
-                </Link>
-              </div>
-              <p className="editorial-lead-prose" style={{ marginBottom: 0 }}>
-                {t('heritageIntro')}
-              </p>
-            </section>
-
-            {/* Unified Activities & Announcements Section */}
-            <section className="section editorial-feed-section" aria-labelledby="unified-feed-heading">
+            <section className="section editorial-feed-section" aria-labelledby="recent-activities-heading">
               <div className="section-header editorial-feed-header">
                 <div>
-                  <h2 id="unified-feed-heading" className="section-title">
-                    {t('activitiesAnnouncementsTitle')}
+                  <h2 id="recent-activities-heading" className="section-title">
+                    {t('filterActivities') || 'Activities'}
                   </h2>
-                  <p className="section-subtitle">{t('activitiesAnnouncementsSub')}</p>
+                  <p className="section-subtitle">{t('spiritualActivitiesSub')}</p>
                 </div>
 
                 <div className="feed-header-links">
                   <button
                     type="button"
-                    onClick={() => navigate(feedFilter === 'announcement' ? '/announcements' : '/activities')}
+                    onClick={() => navigate('/activities')}
                     className="btn-link-subtle"
                   >
-                    <span>{feedFilter === 'announcement' ? t('viewAllNotices') : t('viewAllActivities')}</span>
+                    <span>{t('viewAllActivities')}</span>
                   </button>
                 </div>
-              </div>
-
-              {/* Accessible Category Filter Tabs */}
-              <div className="feed-tabs" role="tablist" aria-label={t('activitiesAnnouncementsTitle')}>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={feedFilter === 'all'}
-                  className={`feed-tab-btn ${feedFilter === 'all' ? 'active' : ''}`}
-                  onClick={() => setFeedFilter('all')}
-                >
-                  {t('filterAll')} ({activities.length + announcements.length})
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={feedFilter === 'activity'}
-                  className={`feed-tab-btn ${feedFilter === 'activity' ? 'active' : ''}`}
-                  onClick={() => setFeedFilter('activity')}
-                >
-                  {t('filterActivities')} ({activities.length})
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={feedFilter === 'announcement'}
-                  className={`feed-tab-btn ${feedFilter === 'announcement' ? 'active' : ''}`}
-                  onClick={() => setFeedFilter('announcement')}
-                >
-                  {t('filterAnnouncements')} ({announcements.length})
-                </button>
               </div>
 
               {loading ? (
@@ -338,16 +224,14 @@ function Home() {
                     {t('retry')}
                   </button>
                 </div>
-              ) : unifiedFeed.length > 0 ? (
+              ) : recentActivities.length > 0 ? (
                 <ul className="editorial-feed-list">
-                  {unifiedFeed.map((item) => {
-                    const isAnn = item.type === 'announcement';
+                  {recentActivities.map((item) => {
                     const firstMedia = item.images && item.images.length > 0 ? item.images[0] : null;
-                    const priority = item.priority || 'General';
                     const dateVal = item.fromDate || item.date;
 
                     return (
-                      <li key={`${item.type}-${item.id}`} className="editorial-feed-row">
+                      <li key={`activity-${item.id}`} className="editorial-feed-row">
                         {firstMedia && (
                           <div className="feed-row-media" aria-hidden="true">
                             {isPdfFile(firstMedia) ? (
@@ -367,28 +251,11 @@ function Home() {
                         )}
 
                         <div className="feed-row-body">
-                          <div className="feed-row-tags">
-                            <span className={`event-type-pill ${isAnn ? 'is-announcement' : 'is-activity'}`}>
-                              {isAnn ? t('filterAnnouncements') : t('filterActivities')}
-                            </span>
-                            {isAnn && (
-                              <span className={`priority-badge priority-${priority.toLowerCase()}`}>
-                                {getPriorityLabel(priority)}
-                              </span>
-                            )}
-                            {item.isPinned && (
-                              <span className="event-pinned-pill">
-                                <PinIcon size={12} />
-                                <span>{t('pinnedNotice')}</span>
-                              </span>
-                            )}
-                          </div>
-
                           <h3 className="feed-row-title">
                             <button
                               type="button"
                               className="feed-row-title-btn"
-                              onClick={() => handleItemClick(item, item.type)}
+                              onClick={() => handleItemClick(item, 'activity')}
                             >
                               {item.title}
                             </button>
@@ -424,7 +291,7 @@ function Home() {
                           <button
                             type="button"
                             className="btn btn-secondary btn-sm feed-read-btn"
-                            onClick={() => handleItemClick(item, item.type)}
+                            onClick={() => handleItemClick(item, 'activity')}
                           >
                             <span>{t('readDetails')}</span>
                           </button>
@@ -521,36 +388,7 @@ function Home() {
           </aside>
         </div>
 
-        {/* 4 Sacred Heritage Pillars (Minimal Typographic Strip) */}
-        <section aria-label="Core Pillars of the Mutt" className="section section-pillars">
-          <div className="editorial-pillars-strip">
-            <article className="editorial-pillar-item">
-              <div className="pillar-num">01</div>
-              <h3 className="pillar-title">{t('p1Title')}</h3>
-              <p className="pillar-desc">{t('p1Desc')}</p>
-            </article>
-
-            <article className="editorial-pillar-item">
-              <div className="pillar-num">02</div>
-              <h3 className="pillar-title">{t('p2Title')}</h3>
-              <p className="pillar-desc">{t('p2Desc')}</p>
-            </article>
-
-            <article className="editorial-pillar-item">
-              <div className="pillar-num">03</div>
-              <h3 className="pillar-title">{t('p3Title')}</h3>
-              <p className="pillar-desc">{t('p3Desc')}</p>
-            </article>
-
-            <article className="editorial-pillar-item">
-              <div className="pillar-num">04</div>
-              <h3 className="pillar-title">{t('p4Title')}</h3>
-              <p className="pillar-desc">{t('p4Desc')}</p>
-            </article>
-          </div>
-        </section>
-
-        {/* Sacred Darshan & Live Timings Bar (Positioned cleanly near bottom) */}
+        {/* 5. Sacred Darshan & Live Timings Bar (Positioned cleanly near bottom) */}
         <section aria-label="Darshan & Pooja Timings" className="darshan-ticker-card">
           <div className="darshan-ticker-inner">
             <div className={`darshan-status-pill ${darshanStatus.isOpen ? 'open' : 'closed'}`}>

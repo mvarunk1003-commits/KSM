@@ -128,6 +128,33 @@ export default function About() {
               </div>
             </div>
 
+            {/* 4 Sacred Pillars */}
+            <div className="editorial-pillars-strip" style={{ marginTop: 28 }}>
+              <article className="editorial-pillar-item">
+                <div className="pillar-num">01</div>
+                <h3 className="pillar-title">{t('p1Title')}</h3>
+                <p className="pillar-desc">{t('p1Desc')}</p>
+              </article>
+
+              <article className="editorial-pillar-item">
+                <div className="pillar-num">02</div>
+                <h3 className="pillar-title">{t('p2Title')}</h3>
+                <p className="pillar-desc">{t('p2Desc')}</p>
+              </article>
+
+              <article className="editorial-pillar-item">
+                <div className="pillar-num">03</div>
+                <h3 className="pillar-title">{t('p3Title')}</h3>
+                <p className="pillar-desc">{t('p3Desc')}</p>
+              </article>
+
+              <article className="editorial-pillar-item">
+                <div className="pillar-num">04</div>
+                <h3 className="pillar-title">{t('p4Title')}</h3>
+                <p className="pillar-desc">{t('p4Desc')}</p>
+              </article>
+            </div>
+
             {/* Quick Links */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 24 }}>
               <Link to="/media" className="btn btn-primary">

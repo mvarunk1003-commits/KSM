@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { useLanguage } from '../context/LanguageContext';
-import { TEMPLE_INFO } from '../config/templeConfig';
 import { ArrowRightIcon } from '../components/Icons';
 
 export default function About() {
@@ -146,7 +145,7 @@ export default function About() {
             {/* Darshan Timings Summary */}
             <div className="editorial-darshan-row" style={{ marginTop: 28, paddingTop: 16, borderTop: '1px solid rgba(197, 155, 39, 0.35)' }}>
               <strong>{t('darshanSchedule')}:</strong>{' '}
-              <span>{t('morningDarshan')} ({TEMPLE_INFO.timings.morning}) &bull; {t('mahamangalarathi')} ({TEMPLE_INFO.timings.mahamangalarathi}) &bull; {t('eveningDarshan')} ({TEMPLE_INFO.timings.evening})</span>
+              <span>{t('morningDarshan')} ({t('morningDarshanTime')}) &bull; {t('mahamangalarathi')} ({t('mahamangalarathiTime')}) &bull; {t('eveningDarshan')} ({t('eveningDarshanTime')})</span>
             </div>
           </section>
         </div>

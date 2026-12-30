@@ -28,7 +28,9 @@ class _HomeScreenState extends State<HomeScreen> {
   late Timer _clockTimer;
   DateTime _now = DateTime.now();
   List<Map<String, dynamic>> _notices = [];
+  List<Map<String, dynamic>> _activities = [];
   Map<String, dynamic>? _youtubeData;
+  int _showcaseIndex = 0;
   bool _loading = true;
 
   @override
@@ -50,10 +52,12 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final results = await Future.wait([
         ApiService.fetchAnnouncements(),
+        ApiService.fetchActivities(),
         ApiService.fetchYoutubeLatest(),
       ]);
       final list = results[0] as List<Map<String, dynamic>>;
-      final yt = results[1] as Map<String, dynamic>?;
+      final acts = results[1] as List<Map<String, dynamic>>;
+      final yt = results[2] as Map<String, dynamic>?;
       list.sort((a, b) {
         final pinA = a['isPinned'] == true ? 0 : 1;
         final pinB = b['isPinned'] == true ? 0 : 1;
@@ -63,7 +67,14 @@ class _HomeScreenState extends State<HomeScreen> {
         final pB = rank[b['priority']] ?? 2;
         return pA - pB;
       });
-      if (mounted) setState(() { _notices = list; _youtubeData = yt; _loading = false; });
+      if (mounted) {
+        setState(() {
+          _notices = list;
+          _activities = acts;
+          _youtubeData = yt;
+          _loading = false;
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
@@ -122,44 +133,12 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 12),
 
-          // 1B. Official Math YouTube Channel & Latest Video
-          _buildYoutubeCard(context),
+          // 1B. Pinned & Latest Event Highlights (Images, Videos, PDFs)
+          _buildEventMediaShowcase(context),
           const SizedBox(height: 12),
 
-          // 2. Seva Booking Callout near top
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF4F0E0E), Color(0xFF7D1A1A)],
-              ),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppTheme.goldAccent.withOpacity(0.5)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  appState.t('sevaBannerTitle'),
-                  style: const TextStyle(color: Color(0xFFFCF6BA), fontSize: 16, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  appState.t('sevaBannerDesc'),
-                  style: const TextStyle(color: Color(0xFFF8EFE6), fontSize: 13),
-                ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFE6C667),
-                    foregroundColor: const Color(0xFF24140A),
-                  ),
-                  onPressed: widget.onOpenSevas,
-                  child: Text(appState.t('bookSevaBtn')),
-                ),
-              ],
-            ),
-          ),
+          // 2. Official Math YouTube Channel & Latest Video
+          _buildYoutubeCard(context),
           const SizedBox(height: 16),
 
           // 3. Important Notices Panel
@@ -247,6 +226,204 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  bool _isPdf(String path) => path.toLowerCase().split('?').first.endsWith('.pdf');
+
+  bool _isVideo(String path) {
+    final clean = path.toLowerCase().split('?').first;
+    return ['.mp4', '.webm', '.mov', '.m4v', '.ogg', '.ogv'].any(clean.endsWith);
+  }
+
+  List<Map<String, dynamic>> _buildShowcaseSlides() {
+    final combined = [
+      ..._notices.map((a) => {...a, '_type': 'announcement'}),
+      ..._activities.map((a) => {...a, '_type': 'activity'}),
+    ];
+    combined.sort((a, b) {
+      final pinA = a['isPinned'] == true ? 0 : 1;
+      final pinB = b['isPinned'] == true ? 0 : 1;
+      if (pinA != pinB) return pinA - pinB;
+      final dA = (a['fromDate'] ?? a['date'] ?? '').toString();
+      final dB = (b['fromDate'] ?? b['date'] ?? '').toString();
+      return dB.compareTo(dA);
+    });
+
+    final slides = <Map<String, dynamic>>[];
+    for (final item in combined) {
+      final media = (item['images'] as List?)?.whereType<String>().where((p) => p.isNotEmpty).toList() ?? [];
+      if (media.isNotEmpty) {
+        slides.add({'item': item, 'media': media.first, 'type': item['_type']});
+      }
+      if (slides.length >= 6) break;
+    }
+    return slides;
+  }
+
+  Widget _buildEventMediaShowcase(BuildContext context) {
+    final slides = _buildShowcaseSlides();
+    if (slides.isEmpty) return const SizedBox.shrink();
+
+    final safeIdx = _showcaseIndex < slides.length ? _showcaseIndex : 0;
+    final current = slides[safeIdx];
+    final item = current['item'] as Map<String, dynamic>;
+    final media = current['media'] as String;
+    final type = current['type'] as String;
+    final isPinned = item['isPinned'] == true;
+    final isPdf = _isPdf(media);
+    final isVideo = _isVideo(media);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    'Pinned & Latest Event Highlights',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13.5,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: widget.onOpenUpdates,
+                  child: const Text('View All'),
+                ),
+              ],
+            ),
+            InkWell(
+              onTap: () {
+                if (isPdf || isVideo) {
+                  launchUrl(Uri.parse(ApiConfig.resolveAssetUrl(media)), mode: LaunchMode.externalApplication);
+                } else {
+                  showEventDetailSheet(context, item: item, type: type, onParticipate: widget.onOpenSevas);
+                }
+              },
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (!isPdf && !isVideo)
+                        Container(
+                          color: const Color(0xFF1B110B),
+                          child: Image.network(
+                            ApiConfig.resolveAssetUrl(media),
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => const Center(
+                              child: Icon(Icons.image_not_supported_outlined, color: Colors.white54),
+                            ),
+                          ),
+                        )
+                      else
+                        Container(
+                          color: isPdf ? const Color(0xFFF6EFE6) : const Color(0xFF1B110B),
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                isPdf ? Icons.picture_as_pdf_outlined : Icons.play_circle_filled,
+                                size: 44,
+                                color: isPdf ? AppTheme.primaryMaroon : const Color(0xFFE6C667),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                isPdf ? 'Tap to Open PDF Document' : 'Tap to Play Event Video',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                  color: isPdf ? const Color(0xFF23140B) : Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      Positioned(
+                        top: 8,
+                        left: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: isPinned ? AppTheme.goldAccent : AppTheme.primaryMaroon.withOpacity(0.92),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            isPinned ? 'PINNED EVENT' : 'LATEST EVENT',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: isPinned ? const Color(0xFF23140B) : Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            InkWell(
+              onTap: () => showEventDetailSheet(context, item: item, type: type, onParticipate: widget.onOpenSevas),
+              child: Text(
+                (item['title'] ?? '').toString(),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              ),
+            ),
+            if (slides.length > 1) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 34,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: slides.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 6),
+                  itemBuilder: (_, idx) {
+                    final s = slides[idx];
+                    final sMedia = s['media'] as String;
+                    final active = idx == safeIdx;
+                    return InkWell(
+                      onTap: () => setState(() => _showcaseIndex = idx),
+                      child: Container(
+                        width: 44,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: active ? AppTheme.primaryMaroon : Colors.grey.withOpacity(0.4),
+                            width: active ? 2 : 1,
+                          ),
+                          color: Theme.of(context).colorScheme.surface,
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        alignment: Alignment.center,
+                        child: !_isPdf(sMedia) && !_isVideo(sMedia)
+                            ? Image.network(ApiConfig.resolveAssetUrl(sMedia), fit: BoxFit.cover, width: 44, height: 34)
+                            : Text(
+                                _isPdf(sMedia) ? 'PDF' : 'VID',
+                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800),
+                              ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildYoutubeCard(BuildContext context) {
     final latest = _youtubeData?['latest'] as Map<String, dynamic>?;
     final channelUrl = (_youtubeData?['channelUrl'] ?? 'https://www.youtube.com/@Kolarshankaramata').toString();
@@ -281,7 +458,17 @@ class _HomeScreenState extends State<HomeScreen> {
                     if ((latest['thumbnail'] ?? '').toString().isNotEmpty)
                       ClipRRect(
                         borderRadius: BorderRadius.circular(8),
-                        child: Image.network(latest['thumbnail'].toString(), height: 165, width: double.infinity, fit: BoxFit.cover),
+                        child: AspectRatio(
+                          aspectRatio: 16 / 9,
+                          child: Container(
+                            color: const Color(0xFF140D08),
+                            child: Image.network(
+                              latest['thumbnail'].toString(),
+                              width: double.infinity,
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ),
                       ),
                     const SizedBox(height: 8),
                     Text((latest['title'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),

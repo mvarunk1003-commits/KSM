@@ -1,6 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../config/api_config.dart';
 import '../theme/app_theme.dart';
+
+bool _isPdf(String path) => path.toLowerCase().split('?').first.endsWith('.pdf');
+
+bool _isVideo(String path) {
+  final clean = path.toLowerCase().split('?').first;
+  return ['.mp4', '.webm', '.mov', '.m4v', '.ogg', '.ogv'].any(clean.endsWith);
+}
+
+Future<void> _openExternalMedia(String path) async {
+  final url = ApiConfig.resolveAssetUrl(path);
+  final uri = Uri.tryParse(url);
+  if (uri != null) {
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+}
 
 void showEventDetailSheet(
   BuildContext context, {
@@ -8,11 +24,10 @@ void showEventDetailSheet(
   required String type,
   VoidCallback? onParticipate,
 }) {
-  final images = (item['images'] as List?)?.whereType<String>().toList() ?? [];
-  final firstImage = images.firstWhere(
-    (p) => !p.toLowerCase().endsWith('.pdf'),
-    orElse: () => '',
-  );
+  final mediaList = (item['images'] as List?)?.whereType<String>().where((p) => p.isNotEmpty).toList() ?? [];
+  final imageAttachments = mediaList.where((p) => !_isPdf(p) && !_isVideo(p)).toList();
+  final docAndVideoAttachments = mediaList.where((p) => _isPdf(p) || _isVideo(p)).toList();
+  final firstImage = imageAttachments.isNotEmpty ? imageAttachments.first : '';
   final fromDate = (item['fromDate'] ?? item['date'] ?? '').toString();
   final toDate = (item['toDate'] ?? '').toString();
   final timings = (item['timings'] ?? '').toString();
@@ -88,12 +103,16 @@ void showEventDetailSheet(
                       const SizedBox(height: 12),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(10),
-                        child: Image.network(
-                          ApiConfig.resolveAssetUrl(firstImage),
-                          height: 200,
+                        child: Container(
                           width: double.infinity,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                          constraints: const BoxConstraints(maxHeight: 280),
+                          color: const Color(0xFF1B110B),
+                          child: Image.network(
+                            ApiConfig.resolveAssetUrl(firstImage),
+                            width: double.infinity,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                          ),
                         ),
                       ),
                     ],
@@ -102,6 +121,69 @@ void showEventDetailSheet(
                       (item['description'] ?? '').toString(),
                       style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(height: 1.55),
                     ),
+                    if (imageAttachments.length > 1) ...[
+                      const SizedBox(height: 16),
+                      Text(
+                        'Photos (${imageAttachments.length})',
+                        style: Theme.of(ctx).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 120,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: imageAttachments.length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 8),
+                          itemBuilder: (_, idx) => InkWell(
+                            onTap: () => _openExternalMedia(imageAttachments[idx]),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Container(
+                                width: 150,
+                                color: const Color(0xFF1B110B),
+                                child: Image.network(
+                                  ApiConfig.resolveAssetUrl(imageAttachments[idx]),
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, color: Colors.white54),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (docAndVideoAttachments.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      Text(
+                        'Attached Videos & PDFs (${docAndVideoAttachments.length})',
+                        style: Theme.of(ctx).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 8),
+                      ...docAndVideoAttachments.map((path) {
+                        final isPdf = _isPdf(path);
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          child: ListTile(
+                            leading: Icon(
+                              isPdf ? Icons.picture_as_pdf_outlined : Icons.play_circle_outline,
+                              color: AppTheme.primaryMaroon,
+                            ),
+                            title: Text(
+                              isPdf ? 'PDF Circular / Document' : 'Event Video',
+                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+                            ),
+                            subtitle: Text(
+                              path.split('/').last,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            trailing: const Icon(Icons.open_in_new, size: 18),
+                            onTap: () => _openExternalMedia(path),
+                          ),
+                        );
+                      }),
+                    ],
                     const SizedBox(height: 20),
                   ],
                 ),

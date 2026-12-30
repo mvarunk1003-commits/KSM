@@ -171,6 +171,7 @@ export default function PanchangamBar() {
       lat: city.lat,
       lon: city.lon,
       tzOffsetMin: city.tzOffsetMin,
+      timeZone: city.timeZone,
     };
   }, [locState]);
 

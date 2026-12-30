@@ -1,37 +1,89 @@
 /**
  * Validated Astronomical Panchangam & Sandhya Kalam Calculator
- * Supports Kolar (default), preset cities, or device GPS coordinates.
+ * Supports Kolar (default), cities throughout the world, or device GPS coordinates.
  * Based on Jean Meeus solar/lunar algorithms + Lahiri Chitrapaksha Ayanamsha.
  */
 
 export const DEFAULT_CITY = {
   id: 'kolar',
-  name: 'Kolar, Karnataka',
-  kn: 'ಕೋಲಾರ, ಕರ್ನಾಟಕ',
-  sa: 'कोलारनगरम्, कर्णाटकम्',
-  te: 'కోలార్, కర్ణాటక',
+  name: 'Kolar, Karnataka, India',
+  kn: 'ಕೋಲಾರ, ಕರ್ನಾಟಕ, ಭಾರತ',
+  sa: 'कोलारनगरम्, भारतम्',
+  te: 'కోలార్, కర్ణాటక, భారత్',
   lat: 13.1362,
   lon: 78.1291,
   tzOffsetMin: 330,
+  timeZone: 'Asia/Kolkata',
 };
 
 export const PANCHANGAM_CITIES = [
   DEFAULT_CITY,
-  { id: 'sringeri', name: 'Sringeri, Karnataka', kn: 'ಶೃಂಗೇರಿ, ಕರ್ನಾಟಕ', sa: 'शृङ्गेरी, कर्णाटकम्', te: 'శృంగేరి, కర్ణాటక', lat: 13.4150, lon: 75.2547, tzOffsetMin: 330 },
-  { id: 'bengaluru', name: 'Bengaluru, Karnataka', kn: 'ಬೆಂಗಳೂರು, ಕರ್ನಾಟಕ', sa: 'बेङ्गलूरु, कर्णाटकम्', te: 'బెంగళూరు, కర్ణాటక', lat: 12.9716, lon: 77.5946, tzOffsetMin: 330 },
-  { id: 'mysuru', name: 'Mysuru, Karnataka', kn: 'ಮೈಸೂರು, ಕರ್ನಾಟಕ', sa: 'मैसूरु, कर्णाटकम्', te: 'మైసూరు, కర్ణాటక', lat: 12.2958, lon: 76.6394, tzOffsetMin: 330 },
-  { id: 'mangaluru', name: 'Mangaluru, Karnataka', kn: 'ಮಂಗಳೂರು, ಕರ್ನಾಟಕ', sa: 'मङ्गलूरु, कर्णाटकम्', te: 'మంగళూరు, కర్ణాటక', lat: 12.9141, lon: 74.8560, tzOffsetMin: 330 },
-  { id: 'shivamogga', name: 'Shivamogga, Karnataka', kn: 'ಶಿವಮೊಗ್ಗ, ಕರ್ನಾಟಕ', sa: 'शिवमोग्गा, कर्णाटकम्', te: 'శివమొగ్గ, కర్ణాటక', lat: 13.9299, lon: 75.5681, tzOffsetMin: 330 },
-  { id: 'tumakuru', name: 'Tumakuru, Karnataka', kn: 'ತುಮಕೂರು, ಕರ್ನಾಟಕ', sa: 'तुमकूरु, कर्णाटकम्', te: 'తుమకూరు, కర్ణాటక', lat: 13.3379, lon: 77.1173, tzOffsetMin: 330 },
-  { id: 'hubballi', name: 'Hubballi-Dharwad, KA', kn: 'ಹುಬ್ಬಳ್ಳಿ-ಧಾರವಾಡ, ಕರ್ನಾಟಕ', sa: 'हुब्बळ्ळी-धारवाड, कर्णाटकम्', te: 'హుబ్బళ్లి-ధార్వాడ్, కర్ణాటక', lat: 15.3647, lon: 75.1240, tzOffsetMin: 330 },
-  { id: 'tirupati', name: 'Tirupati, Andhra Pradesh', kn: 'ತಿರುಪತಿ, ಆಂಧ್ರಪ್ರದೇಶ', sa: 'तिरुपतिः, आन्ध्रप्रदेशः', te: 'తిరుపతి, ఆంధ్రప్రదేశ్', lat: 13.6288, lon: 79.4192, tzOffsetMin: 330 },
-  { id: 'chennai', name: 'Chennai, Tamil Nadu', kn: 'ಚೆನ್ನೈ, ತಮಿಳುನಾಡು', sa: 'चेन्नई, तमिऴ्नाडु', te: 'చెన్నై, తమిళనాడు', lat: 13.0827, lon: 80.2707, tzOffsetMin: 330 },
-  { id: 'kanchipuram', name: 'Kanchipuram, Tamil Nadu', kn: 'ಕಾಂಚೀಪುರಂ, ತಮಿಳುನಾಡು', sa: 'काञ्चीपुरम्, तमिऴ्नाडु', te: 'కాంచీపురం, తమిళనాడు', lat: 12.8342, lon: 79.7036, tzOffsetMin: 330 },
-  { id: 'kalady', name: 'Kalady, Kerala', kn: 'ಕಾಲಡಿ, ಕೇರಳ', sa: 'कालडी, केरलम्', te: 'కాలడి, కేరళ', lat: 10.1682, lon: 76.4388, tzOffsetMin: 330 },
-  { id: 'hyderabad', name: 'Hyderabad, Telangana', kn: 'ಹೈದರಾಬಾದ್, ತೆಲಂಗಾಣ', sa: 'हैदराबाद, तेलङ्गाणा', te: 'హైదరాబాద్, తెలంగాణ', lat: 17.3850, lon: 78.4867, tzOffsetMin: 330 },
-  { id: 'mumbai', name: 'Mumbai, Maharashtra', kn: 'ಮುಂಬೈ, ಮಹಾರಾಷ್ಟ್ರ', sa: 'मुम्बई, महाराष्ट्रम्', te: 'ముంబై, మహారాష్ట్ర', lat: 19.0760, lon: 72.8777, tzOffsetMin: 330 },
-  { id: 'delhi', name: 'New Delhi', kn: 'ನವದೆಹಲಿ', sa: 'नवदेहली', te: 'న్యూఢిల్లీ', lat: 28.6139, lon: 77.2090, tzOffsetMin: 330 },
-  { id: 'varanasi', name: 'Varanasi, Uttar Pradesh', kn: 'ವಾರಣಾಸಿ, ಉತ್ತರ ಪ್ರದೇಶ', sa: 'वाराणसी, उत्तरप्रदेशः', te: 'వారణాసి, ఉత్తర ప్రదేశ్', lat: 25.3176, lon: 82.9739, tzOffsetMin: 330 },
+  // India
+  { id: 'sringeri', name: 'Sringeri, Karnataka, India', kn: 'ಶೃಂಗೇರಿ, ಕರ್ನಾಟಕ', sa: 'शृङ्गेरी, भारतम्', te: 'శృంగేరి, కర్ణాటక', lat: 13.4150, lon: 75.2547, tzOffsetMin: 330, timeZone: 'Asia/Kolkata' },
+  { id: 'bengaluru', name: 'Bengaluru, India', kn: 'ಬೆಂಗಳೂರು, ಭಾರತ', sa: 'बेङ्गलूरु, भारतम्', te: 'బెంగళూరు, భారత్', lat: 12.9716, lon: 77.5946, tzOffsetMin: 330, timeZone: 'Asia/Kolkata' },
+  { id: 'mysuru', name: 'Mysuru, India', kn: 'ಮೈಸೂರು, ಭಾರತ', sa: 'मैसूरु, भारतम्', te: 'మైసూరు, భారత్', lat: 12.2958, lon: 76.6394, tzOffsetMin: 330, timeZone: 'Asia/Kolkata' },
+  { id: 'mangaluru', name: 'Mangaluru, India', kn: 'ಮಂಗಳೂರು, ಭಾರತ', sa: 'मङ्गलूरु, भारतम्', te: 'మంగళూరు, భారత్', lat: 12.9141, lon: 74.8560, tzOffsetMin: 330, timeZone: 'Asia/Kolkata' },
+  { id: 'shivamogga', name: 'Shivamogga, India', kn: 'ಶಿವಮೊಗ್ಗ, ಭಾರತ', sa: 'शिवमोग्गा, भारतम्', te: 'శివమొగ్గ, భారత్', lat: 13.9299, lon: 75.5681, tzOffsetMin: 330, timeZone: 'Asia/Kolkata' },
+  { id: 'tumakuru', name: 'Tumakuru, India', kn: 'ತುಮಕೂರು, ಭಾರತ', sa: 'तुमकूरु, भारतम्', te: 'తుమకూరు, భారత్', lat: 13.3379, lon: 77.1173, tzOffsetMin: 330, timeZone: 'Asia/Kolkata' },
+  { id: 'hubballi', name: 'Hubballi-Dharwad, India', kn: 'ಹುಬ್ಬಳ್ಳಿ-ಧಾರವಾಡ, ಭಾರತ', sa: 'हुब्बळ्ळी-धारवाड', te: 'హుబ్బళ్లి-ధార్వాడ్', lat: 15.3647, lon: 75.1240, tzOffsetMin: 330, timeZone: 'Asia/Kolkata' },
+  { id: 'tirupati', name: 'Tirupati, India', kn: 'ತಿರುಪತಿ, ಭಾರತ', sa: 'तिरुपतिः, भारतम्', te: 'తిరుపతి, భారత్', lat: 13.6288, lon: 79.4192, tzOffsetMin: 330, timeZone: 'Asia/Kolkata' },
+  { id: 'chennai', name: 'Chennai, India', kn: 'ಚೆನ್ನೈ, ಭಾರತ', sa: 'चेन्नई, भारतम्', te: 'చెన్నై, భారత్', lat: 13.0827, lon: 80.2707, tzOffsetMin: 330, timeZone: 'Asia/Kolkata' },
+  { id: 'kanchipuram', name: 'Kanchipuram, India', kn: 'ಕಾಂಚೀಪುರಂ, ಭಾರತ', sa: 'काञ्चीपुरम्, भारतम्', te: 'కాంచీపురం, భారత్', lat: 12.8342, lon: 79.7036, tzOffsetMin: 330, timeZone: 'Asia/Kolkata' },
+  { id: 'kalady', name: 'Kalady, Kerala, India', kn: 'ಕಾಲಡಿ, ಕೇರಳ, ಭಾರತ', sa: 'कालडी, भारतम्', te: 'కాలడి, కేరళ, భారత్', lat: 10.1682, lon: 76.4388, tzOffsetMin: 330, timeZone: 'Asia/Kolkata' },
+  { id: 'hyderabad', name: 'Hyderabad, India', kn: 'ಹೈದರಾಬಾದ್, ಭಾರತ', sa: 'हैदराबाद, भारतम्', te: 'హైదరాబాద్, భారత్', lat: 17.3850, lon: 78.4867, tzOffsetMin: 330, timeZone: 'Asia/Kolkata' },
+  { id: 'mumbai', name: 'Mumbai, India', kn: 'ಮುಂಬೈ, ಭಾರತ', sa: 'मुम्बई, भारतम्', te: 'ముంబై, భారత్', lat: 19.0760, lon: 72.8777, tzOffsetMin: 330, timeZone: 'Asia/Kolkata' },
+  { id: 'pune', name: 'Pune, India', kn: 'ಪುಣೆ, ಭಾರತ', sa: 'पुणे, भारतम्', te: 'పుణె, భారత్', lat: 18.5204, lon: 73.8567, tzOffsetMin: 330, timeZone: 'Asia/Kolkata' },
+  { id: 'ahmedabad', name: 'Ahmedabad, India', kn: 'ಅಹಮದಾಬಾದ್, ಭಾರತ', sa: 'अहमदाबाद, भारतम्', te: 'అహ్మదాబాద్, భారత్', lat: 23.0225, lon: 72.5714, tzOffsetMin: 330, timeZone: 'Asia/Kolkata' },
+  { id: 'delhi', name: 'New Delhi, India', kn: 'ನವದೆಹಲಿ, ಭಾರತ', sa: 'नवदेहली, भारतम्', te: 'న్యూఢిల్లీ, భారత్', lat: 28.6139, lon: 77.2090, tzOffsetMin: 330, timeZone: 'Asia/Kolkata' },
+  { id: 'varanasi', name: 'Varanasi, India', kn: 'ವಾರಣಾಸಿ, ಭಾರತ', sa: 'वाराणसी, भारतम्', te: 'వారణాసి, భారత్', lat: 25.3176, lon: 82.9739, tzOffsetMin: 330, timeZone: 'Asia/Kolkata' },
+  { id: 'kolkata', name: 'Kolkata, India', kn: 'ಕೋಲ್ಕತ್ತಾ, ಭಾರತ', sa: 'कोलकाता, भारतम्', te: 'కోల్‌కతా, భారత్', lat: 22.5726, lon: 88.3639, tzOffsetMin: 330, timeZone: 'Asia/Kolkata' },
+  { id: 'rishikesh', name: 'Rishikesh, India', kn: 'ಋಷಿಕೇಶ, ಭಾರತ', sa: 'ऋषिकेशः, भारतम्', te: 'రిషికేశ్, భారత్', lat: 30.0869, lon: 78.2676, tzOffsetMin: 330, timeZone: 'Asia/Kolkata' },
+
+  // North America
+  { id: 'newyork', name: 'New York, USA', kn: 'ನ್ಯೂಯಾರ್ಕ್, USA', sa: 'न्यूयॉर्क, अमेरिका', te: 'న్యూయార్క్, USA', lat: 40.7128, lon: -74.0060, tzOffsetMin: -300, timeZone: 'America/New_York' },
+  { id: 'washington', name: 'Washington D.C., USA', kn: 'ವಾಷಿಂಗ್ಟನ್ D.C., USA', sa: 'वाशिङ्ग्टन्, अमेरिका', te: 'వాషింగ్టన్ D.C., USA', lat: 38.9072, lon: -77.0369, tzOffsetMin: -300, timeZone: 'America/New_York' },
+  { id: 'chicago', name: 'Chicago, USA', kn: 'ಚಿಕಾಗೋ, USA', sa: 'शिकागो, अमेरिका', te: 'చికాగో, USA', lat: 41.8781, lon: -87.6298, tzOffsetMin: -360, timeZone: 'America/Chicago' },
+  { id: 'dallas', name: 'Dallas, USA', kn: 'ಡಲ್ಲಾಸ್, USA', sa: 'डल्लास, अमेरिका', te: 'డల్లాస్, USA', lat: 32.7767, lon: -96.7970, tzOffsetMin: -360, timeZone: 'America/Chicago' },
+  { id: 'houston', name: 'Houston, USA', kn: 'ಹೂಸ್ಟನ್, USA', sa: 'ह्यूस्टन, अमेरिका', te: 'హ్యూస్టన్, USA', lat: 29.7604, lon: -95.3698, tzOffsetMin: -360, timeZone: 'America/Chicago' },
+  { id: 'sanfrancisco', name: 'San Francisco / Bay Area, USA', kn: 'ಸ್ಯಾನ್ ಫ್ರಾನ್ಸಿಸ್ಕೋ, USA', sa: 'सान् फ्रान्सिस्को', te: 'శాన్ ఫ్రాన్సిస్కో, USA', lat: 37.7749, lon: -122.4194, tzOffsetMin: -480, timeZone: 'America/Los_Angeles' },
+  { id: 'losangeles', name: 'Los Angeles, USA', kn: 'ಲಾಸ್ ಏಂಜಲೀಸ್, USA', sa: 'लॉस् एञ्जेलिस, अमेरिका', te: 'లాస్ ఏంజిల్స్, USA', lat: 34.0522, lon: -118.2437, tzOffsetMin: -480, timeZone: 'America/Los_Angeles' },
+  { id: 'seattle', name: 'Seattle, USA', kn: 'ಸಿಯಾಟಲ್, USA', sa: 'सियाटल, अमेरिका', te: 'సియాటిల్, USA', lat: 47.6062, lon: -122.3321, tzOffsetMin: -480, timeZone: 'America/Los_Angeles' },
+  { id: 'toronto', name: 'Toronto, Canada', kn: 'ಟೊರೊಂಟೊ, ಕೆನಡಾ', sa: 'टोरोण्टो, केनडा', te: 'టొరంటో, కెనడా', lat: 43.6532, lon: -79.3832, tzOffsetMin: -300, timeZone: 'America/Toronto' },
+  { id: 'vancouver', name: 'Vancouver, Canada', kn: 'ವ್ಯಾಂಕೋವರ್, ಕೆನಡಾ', sa: 'व्याङ्कूवर, केनडा', te: 'వాంకోవర్, కెనడా', lat: 49.2827, lon: -123.1207, tzOffsetMin: -480, timeZone: 'America/Vancouver' },
+
+  // Europe & UK
+  { id: 'london', name: 'London, UK', kn: 'ಲಂಡನ್, UK', sa: 'लण्डन्, ब्रिटेन', te: 'లండన్, UK', lat: 51.5072, lon: -0.1276, tzOffsetMin: 0, timeZone: 'Europe/London' },
+  { id: 'manchester', name: 'Manchester, UK', kn: 'ಮ್ಯಾಂಚೆಸ್ಟರ್, UK', sa: 'मेञ्चेस्टर, ब्रिटेन', te: 'మాంచెస్టర్, UK', lat: 53.4808, lon: -2.2426, tzOffsetMin: 0, timeZone: 'Europe/London' },
+  { id: 'paris', name: 'Paris, France', kn: 'ಪ್ಯಾರಿಸ್, ಫ್ರಾನ್ಸ್', sa: 'पेरिस्, फ्रान्स्', te: 'పారిస్, ఫ్రాన్స్', lat: 48.8566, lon: 2.3522, tzOffsetMin: 60, timeZone: 'Europe/Paris' },
+  { id: 'frankfurt', name: 'Frankfurt, Germany', kn: 'ಫ್ರಾಂಕ್‌ಫರ್ಟ್, ಜರ್ಮನಿ', sa: 'फ्रैङ्कफर्ट, जर्मनी', te: 'ఫ్రాంక్‌ఫర్ట్, జర్మనీ', lat: 50.1109, lon: 8.6821, tzOffsetMin: 60, timeZone: 'Europe/Berlin' },
+  { id: 'zurich', name: 'Zurich, Switzerland', kn: 'ಜ್ಯೂರಿಚ್, ಸ್ವಿಟ್ಜರ್ಲೆಂಡ್', sa: 'ज्यूरिख, स्विट्जरलैण्ड', te: 'జ్యూరిచ్, స్విట్జర్లాండ్', lat: 47.3769, lon: 8.5417, tzOffsetMin: 60, timeZone: 'Europe/Zurich' },
+  { id: 'amsterdam', name: 'Amsterdam, Netherlands', kn: 'ಆಮ್‌ಸ್ಟರ್‌ಡ್ಯಾಮ್, ನೆದರ್ಲೆಂಡ್ಸ್', sa: 'एम्स्टर्डैम्', te: 'ఆమ్‌స్టర్‌డామ్', lat: 52.3676, lon: 4.9041, tzOffsetMin: 60, timeZone: 'Europe/Amsterdam' },
+  { id: 'rome', name: 'Rome, Italy', kn: 'ರೋಮ್, ಇಟಲಿ', sa: 'रोम, इटली', te: 'రోమ్, ఇటలీ', lat: 41.9028, lon: 12.4964, tzOffsetMin: 60, timeZone: 'Europe/Rome' },
+
+  // Middle East
+  { id: 'dubai', name: 'Dubai, UAE', kn: 'ದುಬೈ, UAE', sa: 'दुबई, UAE', te: 'దుబాయ్, UAE', lat: 25.2048, lon: 55.2708, tzOffsetMin: 240, timeZone: 'Asia/Dubai' },
+  { id: 'abudhabi', name: 'Abu Dhabi, UAE', kn: 'ಅಬುಧಾಬಿ, UAE', sa: 'अबूधाबी, UAE', te: 'అబుదాబి, UAE', lat: 24.4539, lon: 54.3773, tzOffsetMin: 240, timeZone: 'Asia/Dubai' },
+  { id: 'muscat', name: 'Muscat, Oman', kn: 'ಮಸ್ಕತ್, ಒಮಾನ್', sa: 'मस्कट, ओमान', te: 'మస్కట్, ఒమన్', lat: 23.5880, lon: 58.3829, tzOffsetMin: 240, timeZone: 'Asia/Muscat' },
+  { id: 'doha', name: 'Doha, Qatar', kn: 'ದೋಹಾ, ಕತಾರ್', sa: 'दोहा, कतर', te: 'దోహా, ఖతార్', lat: 25.2854, lon: 51.5310, tzOffsetMin: 180, timeZone: 'Asia/Qatar' },
+  { id: 'riyadh', name: 'Riyadh, Saudi Arabia', kn: 'ರಿಯಾದ್, ಸೌದಿ ಅರೇಬಿಯಾ', sa: 'रियाध, सऊदी अरब', te: 'రియాద్, సౌదీ అరేబియా', lat: 24.7136, lon: 46.6753, tzOffsetMin: 180, timeZone: 'Asia/Riyadh' },
+
+  // Asia-Pacific
+  { id: 'singapore', name: 'Singapore', kn: 'ಸಿಂಗಾಪುರ', sa: 'सिङ्गापुरम्', te: 'సింగపూర్', lat: 1.3521, lon: 103.8198, tzOffsetMin: 480, timeZone: 'Asia/Singapore' },
+  { id: 'kualalumpur', name: 'Kuala Lumpur, Malaysia', kn: 'ಕೌಲಾಲಂಪುರ್, ಮಲೇಷ್ಯಾ', sa: 'क्वालालम्पुर, मलेशिया', te: 'కౌలాలంపూర్, మలేషియా', lat: 3.1390, lon: 101.6869, tzOffsetMin: 480, timeZone: 'Asia/Kuala_Lumpur' },
+  { id: 'colombo', name: 'Colombo, Sri Lanka', kn: 'ಕೊಲಂಬೋ, ಶ್ರೀಲಂಕಾ', sa: 'कोलम्बो, श्रीलङ्का', te: 'కొలంబో, శ్రీలంక', lat: 6.9271, lon: 79.8612, tzOffsetMin: 330, timeZone: 'Asia/Colombo' },
+  { id: 'kathmandu', name: 'Kathmandu, Nepal', kn: 'ಕಾಠ್ಮಂಡು, ನೇಪಾಳ', sa: 'काष्ठमण्डपम्, नेपालः', te: 'ఖాట్మండు, నేపాల్', lat: 27.7172, lon: 85.3240, tzOffsetMin: 345, timeZone: 'Asia/Kathmandu' },
+  { id: 'bangkok', name: 'Bangkok, Thailand', kn: 'ಬ್ಯಾಂಕಾಕ್, ಥೈಲ್ಯಾಂಡ್', sa: 'ब्याङ्कक्, थाइलैण्ड', te: 'బ్యాంకాక్, థాయ్‌లాండ్', lat: 13.7563, lon: 100.5018, tzOffsetMin: 420, timeZone: 'Asia/Bangkok' },
+  { id: 'jakarta', name: 'Jakarta, Indonesia', kn: 'ಜಕಾರ್ತಾ, ಇಂಡೋನೇಷ್ಯಾ', sa: 'जकार्ता, इण्डोनेशिया', te: 'జకార్తా, ఇండోనేషియా', lat: -6.2088, lon: 106.8456, tzOffsetMin: 420, timeZone: 'Asia/Jakarta' },
+  { id: 'tokyo', name: 'Tokyo, Japan', kn: 'ಟೋಕಿಯೋ, ಜಪಾನ್', sa: 'टोक्यो, जापान', te: 'టోక్యో, జపాన్', lat: 35.6762, lon: 139.6503, tzOffsetMin: 540, timeZone: 'Asia/Tokyo' },
+  { id: 'hongkong', name: 'Hong Kong', kn: 'ಹಾಂಗ್ ಕಾಂಗ್', sa: 'हाङ्गकाङ्ग', te: 'హాంకాంగ్', lat: 22.3193, lon: 114.1694, tzOffsetMin: 480, timeZone: 'Asia/Hong_Kong' },
+  { id: 'sydney', name: 'Sydney, Australia', kn: 'ಸಿಡ್ನಿ, ಆಸ್ಟ್ರೇಲಿಯಾ', sa: 'सिडनी, ऑस्ट्रेलिया', te: 'సిడ్నీ, ఆస్ట్రేలియా', lat: -33.8688, lon: 151.2093, tzOffsetMin: 600, timeZone: 'Australia/Sydney' },
+  { id: 'melbourne', name: 'Melbourne, Australia', kn: 'ಮೆಲ್ಬೋರ್ನ್, ಆಸ್ಟ್ರೇಲಿಯಾ', sa: 'मेलबोर्न, ऑस्ट्रेलिया', te: 'మెల్‌బోర్న్, ఆస్ట్రేలియా', lat: -37.8136, lon: 144.9631, tzOffsetMin: 600, timeZone: 'Australia/Melbourne' },
+  { id: 'auckland', name: 'Auckland, New Zealand', kn: 'ಆಕ್ಲೆಂಡ್, ನ್ಯೂಜಿಲೆಂಡ್', sa: 'ऑकलैण्ड, न्यूजीलैण्ड', te: 'ఆక్లాండ్, న్యూజిలాండ్', lat: -36.8485, lon: 174.7633, tzOffsetMin: 720, timeZone: 'Pacific/Auckland' },
+
+  // Africa
+  { id: 'nairobi', name: 'Nairobi, Kenya', kn: 'ನೈರೋಬಿ, ಕೀನ್ಯಾ', sa: 'नैरोबी, केन्या', te: 'నైరోబీ, కెన్యా', lat: -1.2921, lon: 36.8219, tzOffsetMin: 180, timeZone: 'Africa/Nairobi' },
+  { id: 'johannesburg', name: 'Johannesburg, South Africa', kn: 'ಜೋಹಾನ್ಸ್‌ಬರ್ಗ್, ದಕ್ಷಿಣ ಆಫ್ರಿಕಾ', sa: 'जोहान्सबर्ग', te: 'జోహన్నెస్‌బర్గ్', lat: -26.2041, lon: 28.0473, tzOffsetMin: 120, timeZone: 'Africa/Johannesburg' },
+  { id: 'mauritius', name: 'Port Louis, Mauritius', kn: 'ಪೋರ್ಟ್ ಲೂಯಿಸ್, ಮಾರಿಷಸ್', sa: 'मॉरीशस', te: 'పోర్ట్ లూయిస్, మారిషస్', lat: -20.1609, lon: 57.5012, tzOffsetMin: 240, timeZone: 'Indian/Mauritius' },
 ];
 
 const IST_OFFSET_MIN = 330; // +05:30
@@ -44,7 +96,7 @@ const VARA_NAMES = {
   en: ['Ravivara (Sunday)', 'Somavara (Monday)', 'Mangalavara (Tuesday)', 'Budhavara (Wednesday)', 'Guruvara (Thursday)', 'Shukravara (Friday)', 'Shanivara (Saturday)'],
   kn: ['ಭಾನುವಾರ (ರವಿ)', 'ಸೋಮವಾರ (ಸೋಮ)', 'ಮಂಗಳವಾರ (ಮಂಗಳ)', 'ಬುಧವಾರ (ಬುಧ)', 'ಗುರುವಾರ (ಗುರು)', 'ಶುಕ್ರವಾರ (ಶುಕ್ರ)', 'ಶನಿವಾರ (ಶನಿ)'],
   sa: ['रविवासरः', 'सोमवासरः', 'मङ्गलवासरः', 'बुधवासरः', 'गुरुवासरः', 'शुक्रवासरः', 'शनिवासरः'],
-  te: ['ఆదివారం (రవి)', 'సోమవారం (సోమ)', 'మంగళవారం (మంగళ)', 'బుధవారం (బుధ)', 'గురువారం (గురు)', 'శುక్రవారం (శుక్ర)', 'శనివారం (శని)'],
+  te: ['ఆదివారం (రవి)', 'సోమవారం (సోమ)', 'మంగళవారం (మంగళ)', 'బుధవారం (బుధ)', 'గురువారం (గురు)', 'శుక్రవారం (శుక్ర)', 'శనివారం (శని)'],
 };
 
 const PAKSHA_NAMES = {
@@ -100,6 +152,28 @@ export function toJulianDay(date) {
   return date.getTime() / 86400000 + 2440587.5;
 }
 
+function getTimeZoneOffsetMin(date, timeZone, fallbackMin) {
+  if (!timeZone) return fallbackMin;
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      timeZoneName: 'shortOffset',
+    }).formatToParts(date);
+    const tzPart = parts.find((p) => p.type === 'timeZoneName')?.value || '';
+    const match = tzPart.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
+    if (match) {
+      const sign = match[1] === '-' ? -1 : 1;
+      const hrs = parseInt(match[2], 10);
+      const mins = parseInt(match[3] || '0', 10);
+      return sign * (hrs * 60 + mins);
+    }
+    if (tzPart === 'GMT' || tzPart === 'UTC') return 0;
+  } catch {
+    // ignore invalid timeZone
+  }
+  return fallbackMin;
+}
+
 function sunPosition(T) {
   const L0 = normDeg(280.46646 + 36000.76983 * T + 0.0003032 * T * T);
   const M = normDeg(357.52911 + 35999.05029 * T - 0.0001537 * T * T);
@@ -114,7 +188,7 @@ function sunPosition(T) {
   const appLon = normDeg(trueLon - 0.00569 - 0.00478 * Math.sin(omega * DEG2RAD));
   const eps0 = 23 + (26 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60) / 60;
   const eps = eps0 + 0.00256 * Math.cos(omega * DEG2RAD);
-  const decl = Math.asin(mathSinDeg(eps) * mathSinDeg(appLon));
+  const decl = Math.asin(Math.sin(eps * DEG2RAD) * Math.sin(appLon * DEG2RAD));
   const y = Math.tan((eps / 2) * DEG2RAD) ** 2;
   const L0rad = L0 * DEG2RAD;
   const eotRad =
@@ -127,10 +201,6 @@ function sunPosition(T) {
   return { appLon, decl, eotMin };
 }
 
-function mathSinDeg(deg) {
-  return Math.sin(deg * DEG2RAD);
-}
-
 function moonLongitude(T) {
   const Lp = normDeg(218.3164477 + 481267.88123421 * T - 0.0015786 * T * T);
   const D = normDeg(297.8501921 + 445267.1114034 * T - 0.0018819 * T * T) * DEG2RAD;
@@ -141,7 +211,7 @@ function moonLongitude(T) {
 
   const sigmaL =
     6288774 * Math.sin(Mp) +
-    1274027 * Math.sin(2 * D - mpSafe(Mp)) +
+    1274027 * Math.sin(2 * D - Mp) +
     658314 * Math.sin(2 * D) +
     213618 * Math.sin(2 * Mp) -
     185116 * E * Math.sin(M) -
@@ -162,10 +232,6 @@ function moonLongitude(T) {
     7888 * E * Math.sin(2 * D + M - Mp);
 
   return normDeg(Lp + sigmaL / 1000000);
-}
-
-function mpSafe(v) {
-  return v;
 }
 
 function formatMinutes(totalMinutes) {
@@ -191,9 +257,10 @@ export function getPanchangam(now = new Date(), lang = 'en', location = {}) {
   const localeKey = ['kn', 'en', 'sa', 'te'].includes(lang) ? lang : 'en';
   const lat = Number.isFinite(Number(location.lat)) ? Number(location.lat) : DEFAULT_CITY.lat;
   const lon = Number.isFinite(Number(location.lon)) ? Number(location.lon) : DEFAULT_CITY.lon;
-  const tzOffsetMin = Number.isFinite(Number(location.tzOffsetMin))
+  const fallbackOffset = Number.isFinite(Number(location.tzOffsetMin))
     ? Number(location.tzOffsetMin)
     : IST_OFFSET_MIN;
+  const tzOffsetMin = getTimeZoneOffsetMin(now, location.timeZone, fallbackOffset);
 
   const localMs = now.getTime() + tzOffsetMin * 60000;
   const localDate = new Date(localMs);
@@ -222,9 +289,6 @@ export function getPanchangam(now = new Date(), lang = 'en', location = {}) {
   const segLen = (sunsetMin - sunriseMin) / 8;
 
   // Traditional Sandhya Kalam windows:
-  // Pratah Sandhya: 48 min before sunrise to 24 min after sunrise
-  // Madhyahnika Sandhya: 24 min before local solar noon to 24 min after local solar noon
-  // Sayam Sandhya: 24 min before sunset to 24 min after sunset
   const pratahSandhya = formatRange(sunriseMin - 48, sunriseMin + 24);
   const madhyahnikaSandhya = formatRange(solarNoonMin - 24, solarNoonMin + 24);
   const sayamSandhya = formatRange(sunsetMin - 24, sunsetMin + 24);
@@ -253,15 +317,16 @@ export function getPanchangam(now = new Date(), lang = 'en', location = {}) {
   const nakshatraName = NAKSHATRA_NAMES[localeKey][nakshatraIdx];
 
   const localeMap = { kn: 'kn-IN', te: 'te-IN', sa: 'hi-IN', en: 'en-IN' };
+  const tzOpt = location.timeZone ? { timeZone: location.timeZone } : {};
   const dateFormatted = new Intl.DateTimeFormat(localeMap[localeKey], {
-    timeZone: tzOffsetMin === IST_OFFSET_MIN ? 'Asia/Kolkata' : undefined,
+    ...tzOpt,
     year: 'numeric',
     month: 'long',
     day: 'numeric',
   }).format(now);
 
   const timeFormatted = new Intl.DateTimeFormat('en-IN', {
-    timeZone: tzOffsetMin === IST_OFFSET_MIN ? 'Asia/Kolkata' : undefined,
+    ...tzOpt,
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',

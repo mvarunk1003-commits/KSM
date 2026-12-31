@@ -31,6 +31,7 @@ class _HomeScreenState extends State<HomeScreen> {
   static const String _panchangamLocKey = 'ksm_panchangam_location';
   late Timer _clockTimer;
   DateTime _now = DateTime.now();
+  DateTime? _selectedDate; // null = live today
   List<Map<String, dynamic>> _notices = [];
   List<Map<String, dynamic>> _activities = [];
   Map<String, dynamic>? _youtubeData;
@@ -190,8 +191,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final activeLat = (_useGpsLocation && _gpsLat != null) ? _gpsLat! : selectedCity.lat;
     final activeLon = (_useGpsLocation && _gpsLon != null) ? _gpsLon! : selectedCity.lon;
     final activeTz = (_useGpsLocation && _gpsTzOffsetMin != null) ? _gpsTzOffsetMin! : selectedCity.tzOffsetMin;
+    final effectiveDate = _selectedDate ?? _now;
     final p = KolarPanchangam.calculate(
-      _now,
+      effectiveDate,
       appState.language,
       lat: activeLat,
       lon: activeLon,
@@ -229,6 +231,49 @@ class _HomeScreenState extends State<HomeScreen> {
                             : '${selectedCity.labelFor(appState.language)} (${KolarPanchangam.formatCoords(activeLat, activeLon)})',
                         style: const TextStyle(fontSize: 11),
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Previous Day',
+                        onPressed: () {
+                          final base = _selectedDate ?? _now;
+                          setState(() => _selectedDate = DateTime(base.year, base.month, base.day - 1, 6, 30));
+                        },
+                        icon: const Icon(Icons.chevron_left),
+                      ),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            final picked = await showDatePicker(
+                              context: context,
+                              initialDate: _selectedDate ?? _now,
+                              firstDate: DateTime(1900),
+                              lastDate: DateTime(2100),
+                            );
+                            if (picked != null && mounted) {
+                              setState(() => _selectedDate = DateTime(picked.year, picked.month, picked.day, 6, 30));
+                            }
+                          },
+                          icon: const Icon(Icons.calendar_month_outlined, size: 16),
+                          label: Text(p.date, overflow: TextOverflow.ellipsis),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Next Day',
+                        onPressed: () {
+                          final base = _selectedDate ?? _now;
+                          setState(() => _selectedDate = DateTime(base.year, base.month, base.day + 1, 6, 30));
+                        },
+                        icon: const Icon(Icons.chevron_right),
+                      ),
+                      if (_selectedDate != null)
+                        TextButton(
+                          onPressed: () => setState(() => _selectedDate = null),
+                          child: const Text('Today'),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -295,6 +340,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       _PanchChip(label: 'Rahu', value: p.rahuKala),
                       _PanchChip(label: 'Yamaganda', value: p.yamagandaKala),
                       _PanchChip(label: 'Gulika', value: p.gulikaKala),
+                      _PanchChip(label: 'Chandramana', value: p.chandramana),
+                      _PanchChip(label: 'Souramana', value: p.souramana),
                     ],
                   ),
                   const Divider(height: 18),

@@ -169,6 +169,69 @@ const RAHU_SLOT = [8, 2, 7, 5, 6, 4, 3];
 const YAMAGANDA_SLOT = [5, 4, 3, 2, 1, 7, 6];
 const GULIKA_SLOT = [7, 6, 5, 4, 3, 2, 1];
 
+const CHANDRAMANA_MASAS = {
+  en: ['Chaitra', 'Vaishakha', 'Jyeshtha', 'Ashadha', 'Shravana', 'Bhadrapada', 'Ashwayuja', 'Kartika', 'Margashirsha', 'Pushya', 'Magha', 'Phalguna'],
+  kn: ['ಚೈತ್ರ', 'ವೈಶಾಖ', 'ಜ್ಯೇಷ್ಠ', 'ಆಷಾಢ', 'ಶ್ರಾವಣ', 'ಭಾದ್ರಪದ', 'ಆಶ್ವಯುಜ', 'ಕಾರ್ತಿಕ', 'ಮಾರ್ಗಶಿರ', 'ಪುಷ್ಯ', 'ಮಾಘ', 'ಫಾಲ್ಗುಣ'],
+  sa: ['चैत्रः', 'वैशाखः', 'ज्येष्ठः', 'आषाढः', 'श्रावणः', 'भाद्रपदः', 'आश्वयुजः', 'कार्तिकः', 'मार्गशीर्षः', 'पौषः', 'माघः', 'फाल्गुनः'],
+  te: ['చైత్రం', 'వైశాఖం', 'జ్యేష్ఠం', 'ఆషాఢం', 'శ్రావణం', 'భాద్రపదం', 'ఆశ్వయుజం', 'కార్తీకం', 'మార్గశిరం', 'పుష్యం', 'మాఘం', 'ఫాల్గుణం'],
+};
+
+const SOURAMANA_MASAS = {
+  en: ['Mesha (Chithirai/Bisu)', 'Vrishabha', 'Mithuna', 'Karkataka', 'Simha', 'Kanya', 'Tula', 'Vrishchika', 'Dhanu', 'Makara', 'Kumbha', 'Meena'],
+  kn: ['ಮೇಷ', 'ವೃಷಭ', 'ಮಿಥುನ', 'ಕರ್ಕಾಟಕ', 'ಸಿಂಹ', 'ಕನ್ಯಾ', 'ತುಲಾ', 'ವೃಶ್ಚಿಕ', 'ಧನು', 'ಮಕರ', 'ಕುಂಭ', 'ಮೀನ'],
+  sa: ['मेषः', 'वृषभः', 'मिथुनम्', 'कर्कटः', 'सिंहः', 'कन्या', 'तुला', 'वृश्चिकः', 'धनुः', 'मकरः', 'कुम्भः', 'मीनः'],
+  te: ['మేషం', 'వృషభం', 'మిథునం', 'కర్కాటకం', 'సింహం', 'కన్య', 'తుల', 'వృశ్చికం', 'ధనుస్సు', 'మకరం', 'కుంభం', 'మీనం'],
+};
+
+const AYANA_NAMES = {
+  en: { uttara: 'Uttarayana', dakshina: 'Dakshinayana' },
+  kn: { uttara: 'ಉತ್ತರಾಯಣ', dakshina: 'ದಕ್ಷಿಣಾಯಣ' },
+  sa: { uttara: 'उत्तरायणम्', dakshina: 'दक्षिणायनम्' },
+  te: { uttara: 'ఉత్తరాయణం', dakshina: 'దక్షిణాయనం' },
+};
+
+const ADHIKA_LABEL = {
+  en: 'Adhika',
+  kn: 'ಅಧಿಕ',
+  sa: 'अधिक',
+  te: 'అధిక',
+};
+
+const SAMVATSARA_NAMES = {
+  en: [
+    'Prabhava', 'Vibhava', 'Shukla', 'Pramodoota', 'Prajothpatti', 'Angirasa', 'Shrimukha', 'Bhava', 'Yuva', 'Dhatu',
+    'Ishwara', 'Bahudhanya', 'Pramathi', 'Vikrama', 'Vrisha', 'Chitrabhanu', 'Swabhanu', 'Tarana', 'Parthiva', 'Vyaya',
+    'Sarvajit', 'Sarvadhari', 'Virodhi', 'Vikriti', 'Khara', 'Nandana', 'Vijaya', 'Jaya', 'Manmatha', 'Durmukhi',
+    'Hevilambi', 'Vilambi', 'Vikari', 'Sharvari', 'Plava', 'Shubhakrit', 'Shobhakrit', 'Krodhi', 'Vishwavasu', 'Parabhava',
+    'Plavanga', 'Kilaka', 'Saumya', 'Sadharana', 'Virodhikrit', 'Paridhavi', 'Pramadicha', 'Ananda', 'Rakshasa', 'Nala',
+    'Pingala', 'Kalayukti', 'Siddharthi', 'Raudra', 'Durmati', 'Dundubhi', 'Rudhirodgari', 'Raktakshi', 'Krodhana', 'Akshaya',
+  ],
+  kn: [
+    'ಪ್ರಭವ', 'ವಿಭವ', 'ಶುಕ್ಲ', 'ಪ್ರಮೋದೂತ', 'ಪ್ರಜೋತ್ಪತ್ತಿ', 'ಆಂಗೀರಸ', 'ಶ್ರೀಮುಖ', 'ಭಾವ', 'ಯುವ', 'ಧಾತು',
+    'ಈಶ್ವರ', 'ಬಹುಧಾನ್ಯ', 'ಪ್ರಮಾಥಿ', 'ವಿಕ್ರಮ', 'ವೃಷ', 'ಚಿತ್ರಭಾನು', 'ಸ್ವಭಾನು', 'ತಾರಣ', 'ಪಾರ್ಥಿವ', 'ವ್ಯಯ',
+    'ಸರ್ವಜಿತ್', 'ಸರ್ವಧಾರಿ', 'ವಿರೋಧಿ', 'ವಿಕೃತಿ', 'ಖರ', 'ನಂದನ', 'ವಿಜಯ', 'ಜಯ', 'ಮನ್ಮಥ', 'ದುರ್ಮುಖಿ',
+    'ಹೇವಿಳಂಬಿ', 'ವಿಳಂಬಿ', 'ವಿಕಾರಿ', 'ಶಾರ್ವರಿ', 'ಪ್ಲವ', 'ಶುಭಕೃತ್', 'ಶೋಭಕೃತ್', 'ಕ್ರೋಧಿ', 'ವಿಶ್ವಾವಸು', 'ಪರಾಭವ',
+    'ಪ್ಲವಂಗ', 'ಕೀಲಕ', 'ಸೌಮ್ಯ', 'ಸಾಧಾರಣ', 'ವಿರೋಧಿಕೃತ್', 'ಪರಿಧಾವಿ', 'ಪ್ರಮಾದೀಚ', 'ಆನಂದ', 'ರಾಕ್ಷಸ', 'ನಳ',
+    'ಪಿಂಗಳ', 'ಕಾಳಯುಕ್ತಿ', 'ಸಿದ್ಧಾರ್ಥಿ', 'ರೌದ್ರ', 'ದುರ್ಮತಿ', 'ದುಂದುಭಿ', 'ರುಧಿರೋದ್ಗಾರಿ', 'ರಕ್ತಾಕ್ಷಿ', 'ಕ್ರೋಧನ', 'ಅಕ್ಷಯ',
+  ],
+  sa: [
+    'प्रभवः', 'विभवः', 'शुक्लः', 'प्रमोदूतः', 'प्रजोत्पत्तिः', 'आङ्गिरसः', 'श्रीमुखः', 'भावः', 'युवा', 'धातुः',
+    'ईश्वरः', 'बहुधान्यः', 'प्रमाथी', 'विक्रमः', 'वृषः', 'चित्रभानुः', 'स्वभानुः', 'तारणः', 'पार्थिवः', 'व्ययः',
+    'सर्वजित्', 'सर्वधारी', 'विरोधी', 'विकृतिः', 'खरः', 'नन्दनः', 'विजयः', 'जयः', 'मन्मथः', 'दुर्मुखी',
+    'हेविलम्बी', 'विलम्बी', 'विकारी', 'शार्वरी', 'प्लवः', 'शुभकृत्', 'शोभकृत्', 'क्रोधी', 'विश्वावसुः', 'पराभवः',
+    'प्लवङ्गः', 'कीलकः', 'सौम्यः', 'साधारणः', 'विरोधिकृत्', 'परिधावी', 'प्रमादीचः', 'आनन्दः', 'राक्षसः', 'नलः',
+    'पिङ्गलः', 'कालयुक्तिः', 'सिद्धार्थी', 'रौद्रः', 'दुर्मतिः', 'दुन्दुभिः', 'रुधिरोद्गारी', 'रक्ताक्षी', 'क्रोधनः', 'अक्षयः',
+  ],
+  te: [
+    'ప్రభవ', 'విభవ', 'శుక్ల', 'ప్రమోదూత', 'ప్రజోత్పత్తి', 'ఆంగీరస', 'శ్రీముఖ', 'భావ', 'యువ', 'ధాతు',
+    'ఈశ్వర', 'బహుధాన్య', 'ప్రమాథి', 'విక్రమ', 'వృష', 'చిత్రభాను', 'స్వభాను', 'తారణ', 'పార్థివ', 'వ్యయ',
+    'సర్వజిత్', 'సర్వధారి', 'విరోధి', 'వికృతి', 'ఖర', 'నందన', 'విజయ', 'జయ', 'మన్మథ', 'దుర్ముఖి',
+    'హేవిళంబి', 'విళంబి', 'వికారి', 'శార్వరి', 'ప్లవ', 'శుభకృత్', 'శోభకృత్', 'క్రోధి', 'విశ్వావసు', 'పరాభవ',
+    'ప్లవంగ', 'కీలక', 'సౌమ్య', 'సాధారణ', 'విరోధికృత్', 'పరిధావి', 'ప్రమాదీచ', 'ఆనంద', 'రాక్షస', 'నళ',
+    'పింగళ', 'కాళయుక్తి', 'సిద్ధార్థి', 'రౌద్ర', 'దుర్మతి', 'దుందుభి', 'రుధిరోద్గారి', 'రక్తాక్షి', 'క్రోధన', 'అక్షయ',
+  ],
+};
+
 export function toJulianDay(date) {
   return date.getTime() / 86400000 + 2440587.5;
 }
@@ -337,6 +400,38 @@ export function getPanchangam(now = new Date(), lang = 'en', location = {}) {
   const nakshatraIdx = Math.floor(siderealMoon / (360 / 27));
   const nakshatraName = NAKSHATRA_NAMES[localeKey][nakshatraIdx];
 
+  // Souramana (Solar) Masa & Ayana from sidereal Sun longitude
+  const siderealSun = normDeg(sunLon - lahiriAyanamsha);
+  const solarSignIdx = Math.floor(siderealSun / 30); // 0=Mesha .. 11=Meena
+  const solarDayApprox = Math.floor(siderealSun % 30) + 1;
+  const souramanaMasa = `${SOURAMANA_MASAS[localeKey][solarSignIdx]} · ${solarDayApprox}`;
+  const ayana = (solarSignIdx >= 9 || solarSignIdx <= 2) ? AYANA_NAMES[localeKey].uttara : AYANA_NAMES[localeKey].dakshina;
+
+  // Chandramana (Lunar Amanta) Masa: find start & end New Moon solar signs
+  const synodicRateDegPerDay = 12.190749;
+  const estNewMoonJd = jdNow - tithiAngle / synodicRateDegPerDay;
+  const tNew = (estNewMoonJd - 2451545.0) / 36525.0;
+  const sunAtNew = normDeg(sunPosition(tNew).appLon - (23.85483 + tNew * 1.396042));
+  const newMoonSignIdx = Math.floor(sunAtNew / 30);
+
+  const estNextNewMoonJd = jdNow + (360 - tithiAngle) / synodicRateDegPerDay;
+  const tNextNew = (estNextNewMoonJd - 2451545.0) / 36525.0;
+  const sunAtNextNew = normDeg(sunPosition(tNextNew).appLon - (23.85483 + tNextNew * 1.396042));
+  const nextNewMoonSignIdx = Math.floor(sunAtNextNew / 30);
+
+  // In Amanta system, lunar month after New Moon in sign S is named for (S + 1) % 12; if both New Moons fall in same sign, it's Adhika Masa
+  const isAdhika = newMoonSignIdx === nextNewMoonSignIdx;
+  const chandraMasaIdx = (newMoonSignIdx + 1) % 12;
+  const chandraMasaName = `${isAdhika ? `${ADHIKA_LABEL[localeKey]} ` : ''}${CHANDRAMANA_MASAS[localeKey][chandraMasaIdx]}`;
+
+  // Chandramana Samvatsara (60-year cycle, South Indian Shaka epoch: 1948 = Parabhava)
+  let shakaYear = year - 78;
+  if (month < 3 && chandraMasaIdx >= 9) {
+    shakaYear = year - 79;
+  }
+  const samvatsaraIdx = ((shakaYear + 11) % 60 + 60) % 60;
+  const samvatsaraName = SAMVATSARA_NAMES[localeKey][samvatsaraIdx];
+
   const localeMap = { kn: 'kn-IN', te: 'te-IN', sa: 'hi-IN', en: 'en-IN' };
   const tzOpt = location.timeZone ? { timeZone: location.timeZone } : {};
   const dateFormatted = new Intl.DateTimeFormat(localeMap[localeKey], {
@@ -371,6 +466,12 @@ export function getPanchangam(now = new Date(), lang = 'en', location = {}) {
     pratahSandhya,
     madhyahnikaSandhya,
     sayamSandhya,
+    chandramana: `${samvatsaraName} · ${chandraMasaName}`,
+    souramana: `${souramanaMasa} (${ayana})`,
+    samvatsara: samvatsaraName,
+    chandraMasa: chandraMasaName,
+    souramanaMasa,
+    ayana,
     lat,
     lon,
   };

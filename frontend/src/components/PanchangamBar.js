@@ -22,6 +22,12 @@ const LABELS = {
     pratah: 'Pratah Sandhya (Morning)',
     madhyahnika: 'Madhyahnika Sandhya (Noon)',
     sayam: 'Sayam Sandhya (Evening)',
+    chandramana: 'Chandramana',
+    souramana: 'Souramana',
+    dateSelectLabel: 'Panchangam Date',
+    todayBtn: 'Today',
+    prevDay: 'Previous Day',
+    nextDay: 'Next Day',
     cityLabel: 'City',
     useLocation: 'Use My Location',
     currentLocation: 'My Current Location (GPS)',
@@ -54,6 +60,12 @@ const LABELS = {
     pratah: 'ಪ್ರಾತಃ ಸಂಧ್ಯಾ (ಬೆಳಿಗ್ಗೆ)',
     madhyahnika: 'ಮಾಧ್ಯಾಹ್ನಿಕ ಸಂಧ್ಯಾ (ಮಧ್ಯಾಹ್ನ)',
     sayam: 'ಸಾಯಂ ಸಂಧ್ಯಾ (ಸಂಜೆ)',
+    chandramana: 'ಚಾಂದ್ರಮಾನ',
+    souramana: 'ಸೌರಮಾನ',
+    dateSelectLabel: 'ಪಂಚಾಂಗ ದಿನಾಂಕ',
+    todayBtn: 'ಇಂದು',
+    prevDay: 'ಹಿಂದಿನ ದಿನ',
+    nextDay: 'ಮುಂದಿನ ದಿನ',
     cityLabel: 'ನಗರ',
     useLocation: 'ನನ್ನ ಸ್ಥಳ ಬಳಸಿ',
     currentLocation: 'ನನ್ನ ಪ್ರಸ್ತುತ ಸ್ಥಳ (GPS)',
@@ -86,6 +98,12 @@ const LABELS = {
     pratah: 'प्रातः सन्ध्या',
     madhyahnika: 'माध्याह्निक सन्ध्या',
     sayam: 'सायं सन्ध्या',
+    chandramana: 'चान्द्रमानम्',
+    souramana: 'सौरमानम्',
+    dateSelectLabel: 'पञ्चाङ्गदिनाङ्कः',
+    todayBtn: 'अद्य',
+    prevDay: 'पूर्वदिनम्',
+    nextDay: 'अग्रिमदिनम्',
     cityLabel: 'नगरम्',
     useLocation: 'मम स्थानम्',
     currentLocation: 'वर्तमानस्थानम् (GPS)',
@@ -118,6 +136,12 @@ const LABELS = {
     pratah: 'ప్రాతః సంధ్య (ఉదయం)',
     madhyahnika: 'మాధ్యాహ్నిక సంధ్య (మధ్యాహ్నం)',
     sayam: 'సాయం సంధ్య (సాయంత్రం)',
+    chandramana: 'చాంద్రమానం',
+    souramana: 'సౌరమానం',
+    dateSelectLabel: 'పంచాంగం తేదీ',
+    todayBtn: 'ఈ రోజు',
+    prevDay: 'మునుపటి రోజు',
+    nextDay: 'తరువాతి రోజు',
     cityLabel: 'నగరం',
     useLocation: 'నా స్థానం ఉపయోగించు',
     currentLocation: 'నా ప్రస్తుత స్థానం (GPS)',
@@ -161,9 +185,17 @@ function loadSavedLocation() {
   return { mode: 'city', cityId: DEFAULT_CITY.id };
 }
 
+function toDateInputValue(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 export default function PanchangamBar() {
   const { currentLanguage } = useLanguage();
   const [now, setNow] = useState(() => new Date());
+  const [selectedDateStr, setSelectedDateStr] = useState(() => toDateInputValue(new Date()));
   const [locState, setLocState] = useState(loadSavedLocation);
   const [showPermPrompt, setShowPermPrompt] = useState(false);
   const [showCustomForm, setShowCustomForm] = useState(false);
@@ -171,6 +203,15 @@ export default function PanchangamBar() {
   const [customLon, setCustomLon] = useState(() => String(loadSavedLocation().lon ?? DEFAULT_CITY.lon));
   const [detecting, setDetecting] = useState(false);
   const [locError, setLocError] = useState('');
+
+  const todayStr = toDateInputValue(now);
+  const isTodaySelected = selectedDateStr === todayStr;
+
+  const shiftSelectedDate = (deltaDays) => {
+    const [y, m, d] = selectedDateStr.split('-').map(Number);
+    const dt = new Date(y, (m || 1) - 1, (d || 1) + deltaDays);
+    setSelectedDateStr(toDateInputValue(dt));
+  };
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -210,9 +251,15 @@ export default function PanchangamBar() {
     };
   }, [locState]);
 
+  const effectiveDate = useMemo(() => {
+    if (isTodaySelected) return now;
+    const [y, m, d] = selectedDateStr.split('-').map(Number);
+    return new Date(y, (m || 1) - 1, d || 1, 6, 30, 0);
+  }, [isTodaySelected, now, selectedDateStr]);
+
   const panchangam = useMemo(
-    () => getPanchangam(now, currentLanguage, activeLocation),
-    [now, currentLanguage, activeLocation]
+    () => getPanchangam(effectiveDate, currentLanguage, activeLocation),
+    [effectiveDate, currentLanguage, activeLocation]
   );
 
   const selectedCityObj = PANCHANGAM_CITIES.find((c) => c.id === locState.cityId) || DEFAULT_CITY;
@@ -299,6 +346,49 @@ export default function PanchangamBar() {
         </div>
 
         <div className="panchangam-controls">
+          <div className="panchangam-date-nav" role="group" aria-label={l.dateSelectLabel}>
+            <button
+              type="button"
+              className="panchangam-day-btn"
+              onClick={() => shiftSelectedDate(-1)}
+              aria-label={l.prevDay}
+              title={l.prevDay}
+            >
+              &#9664;
+            </button>
+            <label htmlFor="panchangam-date-input" className="sr-only">
+              {l.dateSelectLabel}
+            </label>
+            <input
+              id="panchangam-date-input"
+              type="date"
+              className="panchangam-date-input"
+              value={selectedDateStr}
+              onChange={(e) => {
+                if (e.target.value) setSelectedDateStr(e.target.value);
+              }}
+              aria-label={l.dateSelectLabel}
+            />
+            <button
+              type="button"
+              className="panchangam-day-btn"
+              onClick={() => shiftSelectedDate(1)}
+              aria-label={l.nextDay}
+              title={l.nextDay}
+            >
+              &#9654;
+            </button>
+            {!isTodaySelected && (
+              <button
+                type="button"
+                className="panchangam-today-btn"
+                onClick={() => setSelectedDateStr(todayStr)}
+              >
+                {l.todayBtn}
+              </button>
+            )}
+          </div>
+
           <label htmlFor="panchangam-city-select" className="sr-only">
             {l.cityLabel}
           </label>
@@ -449,6 +539,14 @@ export default function PanchangamBar() {
         <div className="panchangam-cell">
           <dt>{l.gulika}</dt>
           <dd>{panchangam.gulikaKala}</dd>
+        </div>
+        <div className="panchangam-cell">
+          <dt>{l.chandramana}</dt>
+          <dd>{panchangam.chandramana}</dd>
+        </div>
+        <div className="panchangam-cell">
+          <dt>{l.souramana}</dt>
+          <dd>{panchangam.souramana}</dd>
         </div>
       </dl>
 

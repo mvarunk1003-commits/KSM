@@ -4906,6 +4906,43 @@ tr.selected-row td {
   flex-wrap: wrap;
 }
 
+.panchangam-date-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.panchangam-date-input {
+  min-height: 34px;
+  padding: 4px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid rgba(197, 155, 39, 0.48);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.panchangam-day-btn,
+.panchangam-today-btn {
+  min-height: 34px;
+  padding: 4px 9px;
+  border-radius: var(--radius-xs);
+  border: 1px solid rgba(197, 155, 39, 0.48);
+  background: var(--bg-secondary);
+  color: var(--primary);
+  font-family: var(--font-primary);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.panchangam-day-btn:hover,
+.panchangam-today-btn:hover {
+  background: rgba(197, 155, 39, 0.18);
+}
+
 .panchangam-city-select {
   min-height: 34px;
   padding: 4px 10px;

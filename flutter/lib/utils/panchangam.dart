@@ -40,6 +40,8 @@ class PanchangamData {
   final String pratahSandhya;
   final String madhyahnikaSandhya;
   final String sayamSandhya;
+  final String chandramana;
+  final String souramana;
 
   const PanchangamData({
     required this.date,
@@ -55,6 +57,8 @@ class PanchangamData {
     required this.pratahSandhya,
     required this.madhyahnikaSandhya,
     required this.sayamSandhya,
+    required this.chandramana,
+    required this.souramana,
   });
 }
 
@@ -155,6 +159,45 @@ class KolarPanchangam {
   static const _rahuSlot = [8, 2, 7, 5, 6, 4, 3];
   static const _yamaSlot = [5, 4, 3, 2, 1, 7, 6];
   static const _gulikaSlot = [7, 6, 5, 4, 3, 2, 1];
+
+  static const _chandraMasas = {
+    'en': ['Chaitra', 'Vaishakha', 'Jyeshtha', 'Ashadha', 'Shravana', 'Bhadrapada', 'Ashwayuja', 'Kartika', 'Margashirsha', 'Pushya', 'Magha', 'Phalguna'],
+    'kn': ['ಚೈತ್ರ', 'ವೈಶಾಖ', 'ಜ್ಯೇಷ್ಠ', 'ಆಷಾಢ', 'ಶ್ರಾವಣ', 'ಭಾದ್ರಪದ', 'ಆಶ್ವಯುಜ', 'ಕಾರ್ತಿಕ', 'ಮಾರ್ಗಶಿರ', 'ಪುಷ್ಯ', 'ಮಾಘ', 'ಫಾಲ್ಗುಣ'],
+    'sa': ['चैत्रः', 'वैशाखः', 'ज्येष्ठः', 'आषाढः', 'श्रावणः', 'भाद्रपदः', 'आश्वयुजः', 'कार्तिकः', 'मार्गशीर्षः', 'पौषः', 'माघः', 'फाल्गुनः'],
+  };
+
+  static const _souraMasas = {
+    'en': ['Mesha', 'Vrishabha', 'Mithuna', 'Karkataka', 'Simha', 'Kanya', 'Tula', 'Vrishchika', 'Dhanu', 'Makara', 'Kumbha', 'Meena'],
+    'kn': ['ಮೇಷ', 'ವೃಷಭ', 'ಮಿಥುನ', 'ಕರ್ಕಾಟಕ', 'ಸಿಂಹ', 'ಕನ್ಯಾ', 'ತುಲಾ', 'ವೃಶ್ಚಿಕ', 'ಧನು', 'ಮಕರ', 'ಕುಂಭ', 'ಮೀನ'],
+    'sa': ['मेषः', 'वृषभः', 'मिथुनम्', 'कर्कटः', 'सिंहः', 'कन्या', 'तुला', 'वृश्चिकः', 'धनुः', 'मकरः', 'कुम्भः', 'मीनः'],
+  };
+
+  static const _samvatsaras = {
+    'en': [
+      'Prabhava', 'Vibhava', 'Shukla', 'Pramodoota', 'Prajothpatti', 'Angirasa', 'Shrimukha', 'Bhava', 'Yuva', 'Dhatu',
+      'Ishwara', 'Bahudhanya', 'Pramathi', 'Vikrama', 'Vrisha', 'Chitrabhanu', 'Swabhanu', 'Tarana', 'Parthiva', 'Vyaya',
+      'Sarvajit', 'Sarvadhari', 'Virodhi', 'Vikriti', 'Khara', 'Nandana', 'Vijaya', 'Jaya', 'Manmatha', 'Durmukhi',
+      'Hevilambi', 'Vilambi', 'Vikari', 'Sharvari', 'Plava', 'Shubhakrit', 'Shobhakrit', 'Krodhi', 'Vishwavasu', 'Parabhava',
+      'Plavanga', 'Kilaka', 'Saumya', 'Sadharana', 'Virodhikrit', 'Paridhavi', 'Pramadicha', 'Ananda', 'Rakshasa', 'Nala',
+      'Pingala', 'Kalayukti', 'Siddharthi', 'Raudra', 'Durmati', 'Dundubhi', 'Rudhirodgari', 'Raktakshi', 'Krodhana', 'Akshaya',
+    ],
+    'kn': [
+      'ಪ್ರಭವ', 'ವಿಭವ', 'ಶುಕ್ಲ', 'ಪ್ರಮೋದೂತ', 'ಪ್ರಜೋತ್ಪತ್ತಿ', 'ಆಂಗೀರಸ', 'ಶ್ರೀಮುಖ', 'ಭಾವ', 'ಯುವ', 'ಧಾತು',
+      'ಈಶ್ವರ', 'ಬಹುಧಾನ್ಯ', 'ಪ್ರಮಾಥಿ', 'ವಿಕ್ರಮ', 'ವೃಷ', 'ಚಿತ್ರಭಾನು', 'ಸ್ವಭಾನು', 'ತಾರಣ', 'ಪಾರ್ಥಿವ', 'ವ್ಯಯ',
+      'ಸರ್ವಜಿತ್', 'ಸರ್ವಧಾರಿ', 'ವಿರೋಧಿ', 'ವಿಕೃತಿ', 'ಖರ', 'ನಂದನ', 'ವಿಜಯ', 'ಜಯ', 'ಮನ್ಮಥ', 'ದುರ್ಮುಖಿ',
+      'ಹೇವಿಳಂಬಿ', 'ವಿಳಂಬಿ', 'ವಿಕಾರಿ', 'ಶಾರ್ವರಿ', 'ಪ್ಲವ', 'ಶುಭಕೃತ್', 'ಶೋಭಕೃತ್', 'ಕ್ರೋಧಿ', 'ವಿಶ್ವಾವಸು', 'ಪರಾಭವ',
+      'ಪ್ಲವಂಗ', 'ಕೀಲಕ', 'ಸೌಮ್ಯ', 'ಸಾಧಾರಣ', 'ವಿರೋಧಿಕೃತ್', 'ಪರಿಧಾವಿ', 'ಪ್ರಮಾದೀಚ', 'ಆನಂದ', 'ರಾಕ್ಷಸ', 'ನಳ',
+      'ಪಿಂಗಳ', 'ಕಾಳಯುಕ್ತಿ', 'ಸಿದ್ಧಾರ್ಥಿ', 'ರೌದ್ರ', 'ದುರ್ಮತಿ', 'ದುಂದುಭಿ', 'ರುಧಿರೋದ್ಗಾರಿ', 'ರಕ್ತಾಕ್ಷಿ', 'ಕ್ರೋಧನ', 'ಅಕ್ಷಯ',
+    ],
+    'sa': [
+      'प्रभवः', 'विभवः', 'शुक्लः', 'प्रमोदूतः', 'प्रजोत्पत्तिः', 'आङ्गिरसः', 'श्रीमुखः', 'भावः', 'युवा', 'धातुः',
+      'ईश्वरः', 'बहुधान्यः', 'प्रमाथी', 'विक्रमः', 'वृषः', 'चित्रभानुः', 'स्वभानुः', 'तारणः', 'पार्थिवः', 'व्ययः',
+      'सर्वजित्', 'सर्वधारी', 'विरोधी', 'विकृतिः', 'खरः', 'नन्दनः', 'विजयः', 'जयः', 'मन्मथः', 'दुर्मुखी',
+      'हेविलम्बी', 'विलम्बी', 'विकारी', 'शार्वरी', 'प्लवः', 'शुभकृत्', 'शोभकृत्', 'क्रोधी', 'विश्वावसुः', 'पराभवः',
+      'प्लवङ्गः', 'कीलकः', 'सौम्यः', 'साधारणः', 'विरोधिकृत्', 'परिधावी', 'प्रमादीचः', 'आनन्दः', 'राक्षसः', 'नलः',
+      'पिङ्गलः', 'कालयुक्तिः', 'सिद्धार्थी', 'रौद्रः', 'दुर्मतिः', 'दुन्दुभिः', 'रुधिरोद्गारी', 'रक्ताक्षी', 'क्रोधनः', 'अक्षयः',
+    ],
+  };
 
   static double _toJd(DateTime dt) => dt.toUtc().millisecondsSinceEpoch / 86400000.0 + 2440587.5;
 
@@ -287,7 +330,8 @@ class KolarPanchangam {
     final moonLon = _moonLon(tNow);
     final ayanamsha = 23.85483 + tNow * 1.396042;
 
-    final tithiIdx = (_normDeg(moonLon - sunLon) / 12.0).floor();
+    final tithiAngle = _normDeg(moonLon - sunLon);
+    final tithiIdx = (tithiAngle / 12.0).floor();
     final isShukla = tithiIdx < 15;
     final paksha = _pakshaNames[key]![isShukla ? 0 : 1];
     final dayInPaksha = tithiIdx % 15;
@@ -296,6 +340,32 @@ class KolarPanchangam {
         : _tithiBase[key]![dayInPaksha];
 
     final nakIdx = (_normDeg(moonLon - ayanamsha) / (360.0 / 27.0)).floor();
+
+    // Souramana
+    final siderealSun = _normDeg(sunLon - ayanamsha);
+    final solarSignIdx = (siderealSun / 30.0).floor();
+    final solarDayApprox = (siderealSun % 30.0).floor() + 1;
+    final ayana = (solarSignIdx >= 9 || solarSignIdx <= 2)
+        ? (key == 'kn' ? 'ಉತ್ತರಾಯಣ' : key == 'sa' ? 'उत्तरायणम्' : 'Uttarayana')
+        : (key == 'kn' ? 'ದಕ್ಷಿಣಾಯಣ' : key == 'sa' ? 'दक्षिणायनम्' : 'Dakshinayana');
+    final souramana = '${_souraMasas[key]![solarSignIdx]} · $solarDayApprox ($ayana)';
+
+    // Chandramana (Amanta)
+    const synodicRate = 12.190749;
+    final jdNow = _toJd(now);
+    final tNew = (jdNow - tithiAngle / synodicRate - 2451545.0) / 36525.0;
+    final newSign = (_normDeg(_sunPos(tNew).appLon - (23.85483 + tNew * 1.396042)) / 30.0).floor();
+    final tNextNew = (jdNow + (360.0 - tithiAngle) / synodicRate - 2451545.0) / 36525.0;
+    final nextSign = (_normDeg(_sunPos(tNextNew).appLon - (23.85483 + tNextNew * 1.396042)) / 30.0).floor();
+    final isAdhika = newSign == nextSign;
+    final chandraMasaIdx = (newSign + 1) % 12;
+    final adhikaPrefix = isAdhika ? (key == 'kn' ? 'ಅಧಿಕ ' : key == 'sa' ? 'अधिक ' : 'Adhika ') : '';
+    final chandraMasa = '$adhikaPrefix${_chandraMasas[key]![chandraMasaIdx]}';
+
+    var shakaYear = local.year - 78;
+    if (local.month <= 3 && chandraMasaIdx >= 9) shakaYear = local.year - 79;
+    final samvatsaraIdx = ((shakaYear + 11) % 60 + 60) % 60;
+    final chandramana = '${_samvatsaras[key]![samvatsaraIdx]} · $chandraMasa';
     final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     final dateStr = '${local.day.toString().padLeft(2, '0')} ${months[local.month - 1]} ${local.year}';
     final h12 = local.hour % 12 == 0 ? 12 : local.hour % 12;
@@ -317,6 +387,8 @@ class KolarPanchangam {
       pratahSandhya: pratahSandhya,
       madhyahnikaSandhya: madhyahnikaSandhya,
       sayamSandhya: sayamSandhya,
+      chandramana: chandramana,
+      souramana: souramana,
     );
   }
 }

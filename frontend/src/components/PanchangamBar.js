@@ -544,7 +544,7 @@ export default function PanchangamBar() {
           <dt>{l.chandramana}</dt>
           <dd>{panchangam.chandramana}</dd>
         </div>
-        <div className="panchangam-cell">
+        <div className="panchangam-cell is-wide">
           <dt>{l.souramana}</dt>
           <dd>{panchangam.souramana}</dd>
         </div>

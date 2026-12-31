@@ -4861,12 +4861,12 @@ tr.selected-row td {
 
 .panchangam-strip {
   margin: var(--spacing-sm) 0 var(--spacing-md);
-  padding: var(--spacing-md) var(--spacing-lg);
+  padding: 16px 20px;
   background: var(--bg-card);
-  border: 1px solid rgba(197, 155, 39, 0.36);
+  border: 1px solid rgba(197, 155, 39, 0.4);
   border-top: 3px solid #681313;
   border-radius: var(--radius-md);
-  box-shadow: 0 2px 12px rgba(35, 20, 11, 0.04);
+  box-shadow: 0 2px 10px rgba(35, 20, 11, 0.04);
 }
 
 [data-theme="dark"] .panchangam-strip {
@@ -4875,33 +4875,41 @@ tr.selected-row td {
 
 .panchangam-header-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: var(--spacing-sm);
-  padding-bottom: 6px;
-  border-bottom: 1px solid rgba(197, 155, 39, 0.28);
+  gap: 12px 16px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(197, 155, 39, 0.3);
+}
+
+.panchangam-header-row > div:first-child {
+  flex: 1 1 250px;
+  min-width: 0;
 }
 
 .panchangam-heading {
   margin: 0;
   font-size: 1.12rem;
   font-weight: 700;
+  line-height: 1.3;
   color: var(--primary);
 }
 
 .panchangam-location {
   display: block;
-  margin-top: 2px;
-  font-size: 0.78rem;
+  margin-top: 3px;
+  font-size: 0.8rem;
   color: var(--text-muted);
   font-weight: 500;
+  line-height: 1.35;
 }
 
 .panchangam-controls {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   flex-wrap: wrap;
 }
@@ -4912,30 +4920,43 @@ tr.selected-row td {
   gap: 4px;
 }
 
-.panchangam-date-input {
-  min-height: 34px;
-  padding: 4px 8px;
+.panchangam-date-input,
+.panchangam-day-btn,
+.panchangam-today-btn,
+.panchangam-city-select,
+.panchangam-loc-btn {
+  height: 36px;
+  box-sizing: border-box;
   border-radius: var(--radius-xs);
+  font-family: var(--font-primary);
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+.panchangam-date-input {
+  padding: 0 8px;
   border: 1px solid rgba(197, 155, 39, 0.48);
   background: var(--bg-secondary);
   color: var(--text-primary);
-  font-family: var(--font-primary);
-  font-size: 0.78rem;
   font-weight: 600;
 }
 
 .panchangam-day-btn,
 .panchangam-today-btn {
-  min-height: 34px;
-  padding: 4px 9px;
-  border-radius: var(--radius-xs);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
   border: 1px solid rgba(197, 155, 39, 0.48);
   background: var(--bg-secondary);
   color: var(--primary);
-  font-family: var(--font-primary);
-  font-size: 0.76rem;
   font-weight: 700;
   cursor: pointer;
+}
+
+.panchangam-day-btn {
+  min-width: 34px;
+  padding: 0 8px;
 }
 
 .panchangam-day-btn:hover,
@@ -4944,31 +4965,26 @@ tr.selected-row td {
 }
 
 .panchangam-city-select {
-  min-height: 34px;
-  padding: 4px 10px;
-  border-radius: var(--radius-xs);
+  max-width: 245px;
+  padding: 0 10px;
   border: 1px solid rgba(197, 155, 39, 0.48);
   background: var(--bg-secondary);
   color: var(--text-primary);
-  font-family: var(--font-primary);
-  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .panchangam-loc-btn {
-  min-height: 34px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  padding: 4px 11px;
-  border-radius: var(--radius-xs);
+  padding: 0 12px;
   border: 1px solid rgba(104, 19, 19, 0.38);
   background: rgba(104, 19, 19, 0.08);
   color: var(--primary);
-  font-family: var(--font-primary);
-  font-size: 0.78rem;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -5080,9 +5096,9 @@ tr.selected-row td {
 }
 
 .panchangam-sandhya-section {
-  margin-top: var(--spacing-sm);
-  padding-top: var(--spacing-sm);
-  border-top: 1px dashed rgba(197, 155, 39, 0.4);
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(197, 155, 39, 0.45);
 }
 
 .panchangam-sandhya-title {
@@ -5091,13 +5107,13 @@ tr.selected-row td {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--primary);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .panchangam-sandhya-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 8px var(--spacing-md);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
   margin: 0;
 }
 
@@ -5627,16 +5643,25 @@ tr.selected-row td {
 
 .panchangam-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-  gap: 8px var(--spacing-md);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
   margin: 0;
 }
 
 .panchangam-cell {
-  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 10px 12px;
   border-radius: var(--radius-xs);
   background: var(--bg-secondary);
-  border-left: 2px solid rgba(197, 155, 39, 0.45);
+  border: 1px solid rgba(197, 155, 39, 0.22);
+  border-left: 3px solid rgba(197, 155, 39, 0.65);
+}
+
+.panchangam-cell.is-wide {
+  grid-column: span 2;
 }
 
 .panchangam-cell.is-inauspicious {
@@ -5649,15 +5674,23 @@ tr.selected-row td {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-muted);
-  margin-bottom: 2px;
+  margin-bottom: 4px;
+  line-height: 1.3;
 }
 
 .panchangam-cell dd {
   margin: 0;
-  font-size: 0.86rem;
+  font-size: 0.87rem;
   font-weight: 600;
   color: var(--text-primary);
-  line-height: 1.35;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1023px) {
+  .panchangam-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .seva-callout-compact {
@@ -6547,7 +6580,17 @@ th.amount-col {
   }
 
   .panchangam-strip {
-    padding: var(--spacing-sm) var(--spacing-md);
+    padding: 12px 14px;
+  }
+
+  .panchangam-controls {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .panchangam-city-select {
+    flex: 1 1 180px;
+    max-width: none;
   }
 
   .carousel-container {
@@ -6556,7 +6599,13 @@ th.amount-col {
   }
 
   .panchangam-grid {
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .panchangam-sandhya-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
   }
 
   .modal-overlay {
@@ -6859,5 +6908,15 @@ th.amount-col {
 
   .pwa-banner-actions {
     justify-content: flex-end;
+  }
+}
+
+@media (max-width: 480px) {
+  .panchangam-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .panchangam-cell.is-wide {
+    grid-column: auto;
   }
 }
